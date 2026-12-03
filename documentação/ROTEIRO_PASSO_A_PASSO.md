@@ -659,7 +659,7 @@ composição do módulo → registro no `composition-root` → inicialização e
 `server.ts`.
 
 ## 13. Regras para não se perder durante a implementação
-
+ 
 - Trabalhe em uma funcionalidade pequena por vez; não crie todas as rotas e
   tabelas em lote.
 - Primeiro procure se uma regra já existe em `src/dominio/`; reutilize-a em vez
