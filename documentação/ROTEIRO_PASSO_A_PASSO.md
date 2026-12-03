@@ -8,6 +8,50 @@ descritos abaixo já existam no código.**
 Leia uma etapa, implemente-a, teste-a e só então avance. Não crie todos os
 diretórios vazios de uma vez.
 
+## Como seguir este roteiro sem se perder
+
+### Resultado esperado
+
+Ao final do roteiro inicial, o projeto deverá aceitar `POST /planos` e
+`GET /planos`, criar um plano no banco escolhido e devolver os dados pela API.
+Os demais módulos devem ser feitos somente depois que esse fluxo estiver
+funcionando.
+
+### Ordem correta
+
+| Ordem | O que fazer | Como saber que terminou |
+|---|---|---|
+| 1 | Confirmar banco, ID e regras de plano | Todas as decisões estão anotadas |
+| 2 | Ajustar a entidade `Plano` | Factory e persistência foram definidas |
+| 3 | Criar `PlanoRepositorio` | Os métodos necessários estão declarados |
+| 4 | Criar DTOs e casos de uso | `CreatePlano` e `ListPlano` foram implementados |
+| 5 | Implementar o banco escolhido | Consegue salvar e buscar um plano |
+| 6 | Criar controller e rotas | `POST` e `GET` chegam aos casos de uso |
+| 7 | Montar a composição | As classes concretas são conectadas |
+| 8 | Iniciar o servidor | A API responde a uma chamada real |
+
+### Primeira sessão de trabalho
+
+Execute somente estes passos agora:
+
+```bash
+cd /Users/allysonchaves/Documents/GitHub/Academia-Facil
+git status
+npm install
+```
+
+Em seguida, confirme estas respostas antes de editar o código:
+
+1. Qual banco será usado: MySQL ou PostgreSQL?
+2. Os IDs serão números inteiros ou UUID?
+3. Quem poderá criar, editar e desativar planos?
+4. Quais campos podem ser editados?
+5. Um plano novo começa ativo ou inativo?
+
+Quando as cinco respostas estiverem decididas, volte à **Etapa 1** deste
+documento. Não pule diretamente para Express, banco ou servidor: esses passos
+dependem das decisões anteriores.
+
 ## Padrão obrigatório de arquitetura
 
 Por orientação da avaliação, a estrutura a seguir deve acompanhar o projeto

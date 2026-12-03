@@ -5,6 +5,44 @@ continuar o projeto estudando Clean Architecture. A ideia é explicar as
 responsabilidades e sugerir próximos passos, não afirmar que as partes
 propostas já foram implementadas.
 
+## Comece por aqui
+
+Não tente implementar todas as camadas de uma vez. Trabalhe nesta ordem:
+
+1. **Entenda o estado atual:** o projeto tem somente entidades e validações em
+   `src/dominio/`. Ainda não existe API, banco ou caso de uso funcionando.
+2. **Confirme as decisões pendentes:** primeiro pergunte ao professor ou ao
+   grupo qual banco será usado, como os IDs serão gerados e quais regras valem
+   para planos.
+3. **Implemente um único módulo:** use `Plano` como exercício inicial.
+4. **Faça cada arquivo ser revisado antes do próximo:** entidade → repositório →
+   casos de uso → banco → Express → composição → servidor.
+5. **Teste a primeira rota:** só avance para outros módulos depois de conseguir
+   criar e listar planos pela API.
+
+### O que fazer agora
+
+Abra um terminal na pasta do projeto e confira o estado atual:
+
+```bash
+cd /Users/allysonchaves/Documents/GitHub/Academia-Facil
+git status
+npm install
+```
+
+Não execute comandos de criação de arquivos até confirmar as decisões abaixo
+com o professor:
+
+- banco: MySQL ou PostgreSQL;
+- ID: inteiro ou UUID;
+- campos permitidos na edição de plano;
+- plano novo: ativo ou inativo;
+- autorização: quem pode criar, editar ou desativar planos.
+
+Depois dessas confirmações, siga a **Etapa 1** em
+[ROTEIRO_PASSO_A_PASSO.md](./ROTEIRO_PASSO_A_PASSO.md). Esse documento explica
+o próximo arquivo a criar e como verificar o resultado.
+
 ## 1. Situação atual do projeto
 
 O código localizado está concentrado em `src/dominio/`:
