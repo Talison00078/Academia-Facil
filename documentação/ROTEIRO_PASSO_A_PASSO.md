@@ -1,12 +1,27 @@
 # Roteiro passo a passo para continuar o Academia Fácil
 
 Este roteiro transforma o estado atual do projeto e os materiais recebidos em
-uma sequência de trabalho. Ele foi escrito para você implementar e entender
-uma etapa por vez. **Não significa que as pastas, exemplos ou funcionalidades
-descritos abaixo já existam no código.**
+uma sequência de trabalho. Ele foi escrito para você saber o que criar, em
+qual arquivo colocar cada trecho e como conferir o resultado. **As pastas-base
+do fluxo de planos existem, mas a maioria ainda contém somente `.gitkeep`: os
+exemplos deste roteiro não significam que esses arquivos já estejam criados.**
 
-Leia uma etapa, implemente-a, teste-a e só então avance. Não crie todos os
-diretórios vazios de uma vez.
+Leia uma etapa, implemente-a, teste-a e só então avance. As pastas vazias
+contêm `.gitkeep` apenas para serem mantidas pelo Git; implemente cada camada
+quando chegar à etapa correspondente.
+
+### Como usar os exemplos
+
+1. Confira o caminho escrito antes de cada exemplo.
+2. Se o arquivo não existir, crie-o nesse caminho; se já existir, compare-o
+   com o exemplo e não cole uma segunda cópia por cima.
+3. Não copie os marcadores da cerca, como ```` ```ts ```` ou ```` ``` ````.
+4. Os imports relativos (`../` e `../../`) são relativos ao arquivo que os
+   contém; copie-os exatamente como aparecem.
+5. Salve o arquivo e só então siga para o próximo.
+
+Quando um exemplo for apenas um esboço ou depender de uma decisão ainda aberta,
+isso estará escrito logo antes dele. Não trate um esboço como código executável.
 
 ## Como seguir este roteiro sem se perder
 
@@ -17,22 +32,20 @@ Ao final do roteiro inicial, o projeto deverá aceitar `POST /planos` e
 Os demais módulos devem ser feitos somente depois que esse fluxo estiver
 funcionando.
 
-### Ordem correta
+### Estado do fluxo
 
-| Ordem | O que fazer | Como saber que terminou |
+| Estado | Parte | Observação |
 |---|---|---|
-| 1 | Confirmar banco, ID e regras de plano | Todas as decisões estão anotadas |
-| 2 | Ajustar a entidade `Plano` | Factory e persistência foram definidas |
-| 3 | Criar `PlanoRepositorio` | Os métodos necessários estão declarados |
-| 4 | Criar DTOs e casos de uso | `CreatePlano` e `ListPlano` foram implementados |
-| 5 | Implementar o banco escolhido | Consegue salvar e buscar um plano |
-| 6 | Criar controller e rotas | `POST` e `GET` chegam aos casos de uso |
-| 7 | Montar a composição | As classes concretas são conectadas |
-| 8 | Iniciar o servidor | A API responde a uma chamada real |
+| Concluída | Entidade, repositório, DTOs e casos de uso | Implementados para criação e listagem |
+| Concluída | MySQL, Express, composição e servidor | Código implementado; falta confirmar com seu MySQL local |
+| Demonstração | Proteção de acesso | Sem login; servidor limitado a `127.0.0.1` e bloqueado em produção |
+| Próxima ação | Preparar o MySQL e iniciar a API | Siga os comandos da etapa 5 e da etapa 8 |
 
 ### Primeira sessão de trabalho
 
-Execute somente estes passos agora:
+Abra o terminal do VS Code e execute os comandos abaixo, um por vez. Copie a
+linha `cd` até `npm install`; não copie as linhas que começam com três
+crases, pois elas só marcam o bloco de código deste documento:
 
 ```bash
 cd /Users/allysonchaves/Documents/GitHub/Academia-Facil
@@ -40,17 +53,25 @@ git status
 npm install
 ```
 
-Em seguida, confirme estas respostas antes de editar o código:
+- `cd` entra na pasta do projeto.
+- `git status` mostra alterações locais; não apague alterações que já existiam.
+- `npm install` instala as dependências declaradas em `package.json`; isso não
+  cria o servidor nem as pastas da API.
+- O aviso do macOS sobre o shell padrão (`zsh`) é informativo; não é erro do
+  `npm` e você não precisa executar `chsh` para seguir este roteiro.
 
-1. Qual banco será usado: MySQL ou PostgreSQL?
-2. Os IDs serão números inteiros ou UUID?
-3. Quem poderá criar, editar e desativar planos?
-4. Quais campos podem ser editados?
-5. Um plano novo começa ativo ou inativo?
+As decisões iniciais já foram confirmadas:
 
-Quando as cinco respostas estiverem decididas, volte à **Etapa 1** deste
-documento. Não pule diretamente para Express, banco ou servidor: esses passos
-dependem das decisões anteriores.
+1. Banco: MySQL.
+2. Identificadores: UUID em entidades e chaves estrangeiras.
+3. Permissões: somente o administrador pode criar, editar e desativar planos.
+4. Campos editáveis: nome, valor e duração em meses.
+5. Estado inicial: plano novo começa inativo.
+
+O fluxo de código já está criado. Para a demonstração pedida, `POST /planos`
+não terá login; por isso, o servidor escuta apenas em `127.0.0.1` e recusa
+iniciar com `NODE_ENV=production`. O próximo passo é preparar seu MySQL e seguir
+os comandos de execução no fim deste roteiro.
 
 ## Padrão obrigatório de arquitetura
 
@@ -76,7 +97,7 @@ src/
     repositorios/
   infra/
     bd/
-      mysql/                  # ou pg/, conforme o banco escolhido
+      mysql/
     web/
       express/
         ApiExpress.ts
@@ -115,16 +136,29 @@ src/
       validacoes.ts
 ```
 
-As entidades já guardam dados e algumas regras locais. Por exemplo,
-`Plano` valida nome, valor e duração, e sabe ativar/desativar-se. Ainda não há
-casos de uso, repositórios, banco conectado, servidor HTTP, controllers ou
-testes configurados. O `package.json` também ainda não define scripts, um
-framework HTTP ou um banco.
+As entidades guardam dados e regras locais. O fluxo de `Plano` agora também
+tem casos de uso, repositório MySQL, rotas Express, composição e scripts de
+execução/teste. O código está implementado, mas ainda depende de um servidor
+MySQL local e das variáveis de conexão para testar a persistência real.
 
 Os documentos de requisitos descrevem o produto esperado; o diagrama descreve
 uma proposta de banco. Nenhum dos dois, sozinho, implementa essas funções. O
 guia de arquitetura em `documentação/README.md` lista divergências que precisam
 ser confirmadas antes de abordar matrículas, treinos, agenda e frequência.
+
+### Arquivos do fluxo de planos
+
+| Caminho | Estado atual |
+|---|---|
+| `src/dominio/entidades/Plano.ts` | Entidade implementada com UUID e regras locais |
+| `src/dominio/repositorios/PlanoRepositorio.ts` | Contrato usado pelos casos de uso |
+| `src/aplicacao/` | DTOs e casos de uso `CreatePlano` e `ListPlano` |
+| `src/infra/bd/mysql/` | Pool de conexão e repositório SQL |
+| `src/infra/web/express/` | Controller, rotas e tratamento HTTP |
+| `src/config/` e `src/server.ts` | Dependências ligadas e servidor iniciado |
+
+Os blocos a seguir explicam o papel de cada arquivo; não cole uma segunda
+cópia por cima do código que já existe.
 
 ## 2. Como as camadas vão conversar
 
@@ -137,7 +171,7 @@ src/server.ts
   → infra/web/express/controle/
   → aplicacao/usecase/<modulo>/
   → dominio/entidades/ e dominio/repositorios/
-  → infra/bd/mysql/ ou infra/bd/pg/
+  → infra/bd/mysql/
 ```
 
 Os DTOs de entrada e saída ficam em `aplicacao/dto/<modulo>/`. O contrato do
@@ -155,38 +189,17 @@ No começo, vamos percorrer esse fluxo com **planos**, porque a entidade
 reserva/vagas. Isso é um exercício inicial, não significa que o sistema
 completo será só de planos.
 
-## 3. Antes de escrever funcionalidades: registrar as decisões pendentes
+## 3. Decisões registradas para o primeiro fluxo
 
-O projeto do professor mostra TypeScript, Express, `ApiExpress`,
-`composition-root.ts`, módulos de composição e adaptadores MySQL/PostgreSQL.
-Registre as escolhas antes de criar arquivos que dependam delas. No repositório
-Academia Fácil ainda não há configuração que responda a estas perguntas:
+As decisões confirmadas para o primeiro fluxo são: MySQL; UUID para todos os
+IDs e chaves estrangeiras; gerenciamento de planos somente pelo administrador;
+nome, valor e duração em meses editáveis; plano novo inativo. As chaves que
+apontam para entidades também devem usar UUID, inclusive `Matricula.planoId`.
 
-1. **Qual banco será usado: MySQL ou PostgreSQL?** O exemplo contém pastas para
-  ambos, mas o `composition-root` deve ligar cada caso de uso a uma
-  implementação coerente do banco escolhido. O diagrama não determina o
-  produto de banco.
-2. **Qual é o padrão de ID exigido pelo professor?** `Livro` no exemplo usa
-  UUID textual criado pela entidade; as entidades do Academia Fácil e o
-  diagrama atual usam `number`/inteiro. Não mude todos os IDs para string nem
-  mantenha números sem uma estratégia de geração aprovada.
-3. **Quem pode alterar planos?** Uma regra geral diz que só o administrador
-   altera valores, mas a redação de RF06 é inconsistente. Confirme se gerente
-   ou funcionário podem criar/editar/desativar planos.
-4. **O que significa "editar plano"?** `Plano` hoje tem método para alterar
-   valor e para ativar/desativar, mas não para alterar nome ou duração. Confirme
-   quais campos podem ser modificados e se alterações afetam matrículas
-   existentes.
-5. **Qual é o estado inicial de um plano novo?** O domínio atual recebe
-   `ativo` no construtor, mas RF06 não define se um plano recém-criado começa
-   ativo ou inativo. Confirme isso antes de implementar `Plano.create()`.
-6. **Testes são exigidos e onde devem ficar?** O exemplo de arquitetura não
-  apresenta uma pasta de testes. Não acrescente uma nova estrutura ao projeto
-  sem confirmar se ela é permitida pela avaliação.
-
-Essas perguntas não devem virar suposições escondidas no código. Anote a
-decisão neste roteiro ou no documento de requisitos, incluindo quem confirmou e
-qual regra foi escolhida.
+A decisão sobre o efeito de editar um plano nas matrículas existentes fica
+adiada até implementar edição. Para esta demonstração, a rota de criação não
+autentica administrador; ela só aceita conexões locais e o servidor se recusa
+a iniciar em produção. Não use essa configuração para publicar a API.
 
 ## 4. Etapa 1 — alinhar a entidade `Plano` ao estilo aprovado
 
@@ -194,12 +207,13 @@ qual regra foi escolhida.
 
 `src/dominio/entidades/Plano.ts` define:
 
-- `id`: identificador numérico recebido no construtor;
+- `id`: UUID gerado ao criar um plano;
 - `nome`: texto obrigatório, aparado;
 - `valor`: número finito não negativo (zero é permitido pela regra atual);
 - `duracaoMeses`: inteiro positivo;
-- `ativo`: estado do plano;
-- `alterarValor()`, `ativar()` e `desativar()`.
+- `ativo`: estado do plano, inicialmente falso;
+- `alterarNome()`, `alterarValor()`, `alterarDuracaoMeses()`, `ativar()` e
+  `desativar()`.
 
 Não duplique essas regras em controller ou caso de uso. Se o valor não pode ser
 negativo, a entidade deve continuar sendo a proteção principal mesmo que HTTP
@@ -225,21 +239,115 @@ O retorno de `toPersistence()` deve ser um objeto de dados, não uma referência
 mutável ao objeto interno da entidade. Preserve assim o encapsulamento que as
 entidades atuais já tentam manter.
 
-O `Plano` atual ainda usa um construtor público com `id: number` e não possui
-esses três métodos. O exemplo do professor usa UUID textual gerado dentro de
-`Livro.create()`, enquanto o diagrama do Academia Fácil mostra IDs inteiros.
-Antes de mudar `Plano`, confirme se a avaliação exige copiar também o tipo e a
-geração do ID, ou somente a organização e o padrão de métodos da entidade. Essa
-decisão afeta todas as FKs e todas as entidades relacionadas.
+`Plano` agora usa construtor privado, `create()`, `fromPersistence()` e
+`toPersistence()`. A factory gera o UUID com `crypto.randomUUID()` e define o
+estado inicial como inativo. Os tipos dos IDs e das chaves estrangeiras nas
+entidades existentes foram alinhados para `string`; no MySQL, use uma
+representação UUID consistente (por exemplo, `CHAR(36)`) para PKs e FKs.
 
-Não transforme o diagrama de inteiro para UUID por conta própria. Se a decisão
-for manter IDs numéricos, documente como serão gerados sem colisão e adapte a
-factory e a persistência a essa regra.
+### Código completo atual da entidade
 
-Se o professor permitir testes automatizados, pergunte onde eles devem ficar:
-o projeto de referência não apresenta uma pasta de testes. Não crie uma nova
-estrutura de diretórios que possa ser interpretada como fora do padrão sem
-confirmar.
+O arquivo abaixo **já existe** em `src/dominio/entidades/Plano.ts`. Use-o para
+entender o padrão; não crie uma segunda classe `Plano` em outra pasta:
+
+```ts
+import {
+  exigirInteiro,
+  exigirNaoNegativo,
+  exigirPositivo,
+  exigirTexto,
+} from '../shared/validacoes';
+
+export interface PlanoProps {
+  nome: string;
+  valor: number;
+  duracaoMeses: number;
+  ativo: boolean;
+}
+
+export interface PlanoPersistencia extends PlanoProps {
+  id: string;
+}
+
+export class Plano {
+  private props: PlanoProps;
+
+  private constructor(public readonly id: string, props: PlanoProps) {
+    exigirNaoNegativo(props.valor, 'Valor');
+    exigirInteiro(props.duracaoMeses, 'Duração');
+    exigirPositivo(props.duracaoMeses, 'Duração');
+    this.props = { ...props, nome: exigirTexto(props.nome, 'Nome') };
+  }
+
+  static create(props: Omit<PlanoProps, 'ativo'>): Plano {
+    return new Plano(globalThis.crypto.randomUUID(), { ...props, ativo: false });
+  }
+
+  static fromPersistence({ id, ...props }: PlanoPersistencia): Plano {
+    return new Plano(id, props);
+  }
+
+  toPersistence(): PlanoPersistencia {
+    return { id: this.id, ...this.props };
+  }
+
+  get nome() { return this.props.nome; }
+  get valor() { return this.props.valor; }
+  get duracaoMeses() { return this.props.duracaoMeses; }
+  get ativo() { return this.props.ativo; }
+
+  alterarNome(nome: string) {
+    this.props.nome = exigirTexto(nome, 'Nome');
+  }
+
+  alterarValor(valor: number) {
+    exigirNaoNegativo(valor, 'Valor');
+    this.props.valor = valor;
+  }
+
+  alterarDuracaoMeses(duracaoMeses: number) {
+    exigirInteiro(duracaoMeses, 'Duração');
+    exigirPositivo(duracaoMeses, 'Duração');
+    this.props.duracaoMeses = duracaoMeses;
+  }
+
+  desativar() { this.props.ativo = false; }
+  ativar() { this.props.ativo = true; }
+}
+```
+
+Leia esse código em três momentos:
+
+1. `Plano.create({ nome, valor, duracaoMeses })` gera o UUID e inicia inativo.
+2. `Plano.fromPersistence(registro)` reconstrói o objeto lido do MySQL sem
+   gerar outro ID.
+3. `plano.toPersistence()` devolve um objeto simples para o repositório salvar.
+
+Exemplo de criação, que será usado pelo caso de uso mais adiante:
+
+```ts
+const plano = Plano.create({
+  nome: 'Mensal',
+  valor: 99.9,
+  duracaoMeses: 1,
+});
+
+console.log(plano.id);     // UUID gerado
+console.log(plano.ativo);  // false
+```
+
+Não passe `id` nem `ativo` para `create()`: o domínio gera o ID e aplica a regra
+de estado inicial. O caso de uso não precisa repetir validações de valor,
+duração ou nome.
+
+As alterações do plano ficam limitadas aos campos confirmados. O efeito de
+alterações em matrículas existentes deve ser definido antes de criar um fluxo
+de edição que envolva matrículas.
+
+O projeto agora tem testes automatizados em `tests/planos.test.ts`. Eles usam
+um repositório em memória para testar entidade e casos de uso sem exigir um
+MySQL ativo. Execute-os com `npm test`; isso não substitui o teste de
+persistência real descrito no fim do roteiro.
 
 ## 5. Etapa 2 — definir o repositório no domínio
 
@@ -262,7 +370,7 @@ import { Plano } from '../entidades/Plano';
 
 export interface PlanoRepositorio {
   salvar(plano: Plano): Promise<void>;
-  buscarPorId(id: number): Promise<Plano | null>;
+  buscarPorId(id: string): Promise<Plano | null>;
   listar(): Promise<Plano[]>;
 }
 ```
@@ -336,21 +444,17 @@ export type CreatePlanoInputDTO = {
 
 ```ts
 export type CreatePlanoOutputDTO = {
-  id: number;
+  id: string;
 };
 ```
 
-O tipo `number` acima acompanha o código e o diagrama atuais, mas só deve ser
-mantido depois de confirmar a decisão de ID descrita na etapa 1. Se a turma
-exigir o padrão UUID de `Livro`, o tipo do DTO, entidades, FKs e banco terá de
-mudar em conjunto.
+O ID do DTO é `string`, correspondente ao UUID gerado pela entidade e ao tipo
+usado nas chaves estrangeiras.
 
 ### `CreatePlano.ts`
 
-O exemplo abaixo mostra a forma do caso de uso do professor. `Plano.create()`
-representa a factory estática que ainda precisa ser adicionada ao `Plano`;
-`id` também depende da decisão numérica/UUID. Portanto, este trecho é um modelo
-de arquitetura, não código para copiar e executar antes de resolver a etapa 1.
+O exemplo abaixo mostra a forma do caso de uso do professor. A factory recebe
+os campos editáveis e define `ativo` como falso:
 
 ```ts
 import { Plano } from '../../../dominio/entidades/Plano';
@@ -366,11 +470,11 @@ export class CreatePlano
   public async execute(
     inputDto: CreatePlanoInputDTO,
   ): Promise<CreatePlanoOutputDTO> {
-    const plano = Plano.create(
-      inputDto.nome,
-      inputDto.valor,
-      inputDto.duracaoMeses,
-    );
+    const plano = Plano.create({
+      nome: inputDto.nome,
+      valor: inputDto.valor,
+      duracaoMeses: inputDto.duracaoMeses,
+    });
 
     await this.planoRepositorio.salvar(plano);
     return { id: plano.id };
@@ -409,7 +513,7 @@ export type ListPlanoInputDTO = void;
 
 export type ListPlanoOutputDTO = {
   planos: {
-    id: number;
+    id: string;
     nome: string;
     valor: number;
     duracaoMeses: number;
@@ -450,11 +554,10 @@ Esse exemplo é simples porque listar não tem regra adicional confirmada. Se
 mais tarde houver filtro por ativo, acrescente os campos ao DTO; não coloque
 SQL no caso de uso.
 
-## 8. Etapa 5 — implementar o repositório do banco
+## 8. Etapa 5 — implementar o repositório MySQL
 
-O projeto do professor separa as implementações por tecnologia dentro de
-`infra/bd/`. Escolha **um** banco para a primeira versão e crie a classe dentro
-da pasta correspondente:
+O banco escolhido para este projeto é MySQL. A conexão e o repositório concreto
+ficam em `infra/bd/mysql/`:
 
 ```text
 src/
@@ -463,30 +566,153 @@ src/
       mysql/
         MysqlConexao.ts
         PlanoRepositorioMysql.ts
-      # ou:
-      pg/
-        PlanoRepositorioPg.ts
 ```
 
-`MysqlConexao.ts` (ou uma conexão PG com o nome definido pela disciplina)
-configura a conexão. `PlanoRepositorioMysql.ts`/`PlanoRepositorioPg.ts`
-implementa o contrato do domínio e contém as consultas e o mapeamento entre
-linhas do banco e a entidade. Ao ler, reconstrói a entidade por
-`Plano.fromPersistence(...)`; ao gravar, obtém os campos por
-`plano.toPersistence()`, seguindo o formato usado em `LivroRepositorioMysql`.
+Antes de criar esses arquivos, instale os pacotes que os exemplos usam:
 
-Exemplo apenas da assinatura:
+```bash
+npm install mysql2
+npm install --save-dev @types/node
+```
+
+`MysqlConexao.ts` cria um pool. As credenciais vêm do ambiente; não as grave
+no código nem no Git. Defina `MYSQL_HOST`, `MYSQL_USER`, `MYSQL_PASSWORD` e
+`MYSQL_DATABASE`. `MYSQL_PORT` é opcional e, se omitida, usa `3306`.
+
+Arquivo `src/infra/bd/mysql/MysqlConexao.ts`:
 
 ```ts
-export class PlanoRepositorioMysql implements PlanoRepositorio {
-  // buscarPorId, listar e salvar usando a conexão MySQL
+import { createPool, type Pool } from 'mysql2/promise';
+
+function exigirVariavel(nome: string): string {
+  const valor = process.env[nome];
+  if (!valor) throw new Error(`Defina a variável de ambiente ${nome}`);
+  return valor;
+}
+
+export class MysqlConexao {
+  readonly pool: Pool;
+
+  constructor() {
+    const port = Number(process.env.MYSQL_PORT ?? '3306');
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error('MYSQL_PORT deve ser uma porta válida');
+    }
+
+    this.pool = createPool({
+      host: exigirVariavel('MYSQL_HOST'),
+      port,
+      user: exigirVariavel('MYSQL_USER'),
+      password: exigirVariavel('MYSQL_PASSWORD'),
+      database: exigirVariavel('MYSQL_DATABASE'),
+      waitForConnections: true,
+      connectionLimit: 10,
+    });
+  }
 }
 ```
 
-Não implemente MySQL e PostgreSQL ao mesmo tempo só porque o exemplo contém
-duas pastas. Se ambos forem exigidos, cada implementação deve usar o driver e
-a sintaxe próprios do banco; a composição de cada caso de uso deve selecionar
-uma só implementação, nunca misturar repositórios de bancos diferentes.
+O adaptador implementa os métodos da interface, transforma linhas SQL em
+entidades e deixa erros de conexão/SQL subirem para a camada que os trata.
+Arquivo `src/infra/bd/mysql/PlanoRepositorioMysql.ts`:
+
+```ts
+import type { Pool, RowDataPacket } from 'mysql2/promise';
+import { Plano } from '../../../dominio/entidades/Plano';
+import type { PlanoRepositorio } from '../../../dominio/repositorios/PlanoRepositorio';
+
+interface PlanoRow extends RowDataPacket {
+  id_plano: string;
+  nome: string;
+  valor: string | number;
+  duracao_meses: number;
+  ativo: number | boolean;
+}
+
+export class PlanoRepositorioMysql implements PlanoRepositorio {
+  constructor(private readonly pool: Pool) {}
+
+  async buscarPorId(id: string): Promise<Plano | null> {
+    const [rows] = await this.pool.execute<PlanoRow[]>(
+      `SELECT id_plano, nome, valor, duracao_meses, ativo
+       FROM PLANO
+       WHERE id_plano = ?`,
+      [id],
+    );
+
+    return rows[0] ? this.paraEntidade(rows[0]) : null;
+  }
+
+  async listar(): Promise<Plano[]> {
+    const [rows] = await this.pool.execute<PlanoRow[]>(
+      `SELECT id_plano, nome, valor, duracao_meses, ativo
+       FROM PLANO
+       ORDER BY nome`,
+    );
+
+    return rows.map(row => this.paraEntidade(row));
+  }
+
+  async salvar(plano: Plano): Promise<void> {
+    const dados = plano.toPersistence();
+    await this.pool.execute(
+      `INSERT INTO PLANO (id_plano, nome, valor, duracao_meses, ativo)
+       VALUES (?, ?, ?, ?, ?)`,
+      [
+        dados.id,
+        dados.nome,
+        dados.valor,
+        dados.duracaoMeses,
+        dados.ativo,
+      ],
+    );
+  }
+
+  private paraEntidade(row: PlanoRow): Plano {
+    const valor = Number(row.valor);
+    if (!Number.isFinite(valor)) {
+      throw new Error(`Valor inválido retornado para o plano ${row.id_plano}`);
+    }
+
+    return Plano.fromPersistence({
+      id: row.id_plano,
+      nome: row.nome,
+      valor,
+      duracaoMeses: Number(row.duracao_meses),
+      ativo: Number(row.ativo) === 1,
+    });
+  }
+}
+```
+
+O schema inicial está em `database/schema.sql`. Revise a precisão monetária
+exigida pelo professor antes de usar valores reais: o exemplo adota duas casas
+decimais, mas a entidade ainda não limita a quantidade de casas.
+
+Crie o banco e a tabela executando, no terminal:
+
+```bash
+mysql -u root -p < database/schema.sql
+```
+
+`CHAR(36)` armazena o UUID textual. `DECIMAL(10, 2)` evita gravar dinheiro como
+`FLOAT`, mas o adaptador terá de converter o resultado do driver para o `number`
+da entidade e validar a escala adotada.
+As constraints `CHECK` são aplicadas por versões atuais do MySQL (8.0.16 ou
+mais recentes); confirme a versão do servidor antes de depender delas.
+
+Antes de iniciar o servidor, configure as variáveis para a conexão. Troque o
+usuário e a senha pelos dados do seu MySQL; não salve uma senha real no Git:
+
+```bash
+export MYSQL_HOST=127.0.0.1
+export MYSQL_PORT=3306
+export MYSQL_USER=root
+export MYSQL_PASSWORD='SUA_SENHA'
+export MYSQL_DATABASE=academia_facil
+```
+
+Este projeto já escolheu MySQL; não crie um adaptador PostgreSQL em paralelo.
 
 O exemplo `litera_clean` não mostra uma pasta de migrations. Não invente uma
 nova pasta no `src/` para a avaliação sem confirmação; crie a tabela `PLANO`
@@ -504,12 +730,11 @@ duracao_meses
 ativo
 ```
 
-Antes de criar a tabela, confirme os tipos concretos no banco escolhido. Para
-dinheiro, não escolha o tipo por conveniência sem pensar em precisão: `number`
-do JavaScript usa ponto flutuante, enquanto o diagrama indica decimal. Defina
-uma representação consistente (por exemplo, decimal no banco com conversão
-controlada ou centavos inteiros) e teste a conversão. Não altere a entidade
-silenciosamente durante essa etapa.
+Use UUID (`CHAR(36)` ou a representação definida pelo professor) para a chave
+primária e para as chaves estrangeiras que a referenciam. Para dinheiro, não
+escolha o tipo por conveniência sem pensar em precisão: `number` do JavaScript
+usa ponto flutuante, enquanto o diagrama indica decimal. Defina uma
+representação consistente e teste a conversão.
 
 ## 9. Etapa 6 — expor o caso de uso pelo Express
 
@@ -535,11 +760,115 @@ src/
 - `routes/PlanoRoutes.ts`: associa método/caminho às funções do controller.
 - `routes/index.ts`: reúne os routers dos módulos.
 
+Instale Express e seus tipos antes de criar esses arquivos:
+
+```bash
+npm install express
+npm install --save-dev @types/express
+```
+
+Arquivo `src/infra/web/express/controle/PlanoControle.ts`:
+
+```ts
+import type { NextFunction, Request, Response } from 'express';
+import type { CreatePlanoInputDTO } from '../../../../aplicacao/dto/plano/CreatePlanoInputDTO';
+import { CreatePlano } from '../../../../aplicacao/usecase/plano/CreatePlano';
+import { ListPlano } from '../../../../aplicacao/usecase/plano/ListPlano';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export class PlanoControle {
+  constructor(
+    private readonly createPlano: CreatePlano,
+    private readonly listPlano: ListPlano,
+  ) {}
+
+  criar = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    const body: unknown = req.body;
+    if (
+      !isRecord(body) ||
+      typeof body.nome !== 'string' ||
+      typeof body.valor !== 'number' ||
+      typeof body.duracaoMeses !== 'number'
+    ) {
+      res.status(400).json({
+        erro: 'Envie nome, valor numérico e duracaoMeses numérico.',
+      });
+      return;
+    }
+
+    const input: CreatePlanoInputDTO = {
+      nome: body.nome,
+      valor: body.valor,
+      duracaoMeses: body.duracaoMeses,
+    };
+
+    try {
+      const resultado = await this.createPlano.execute(input);
+      res.status(201).json(resultado);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  listar = async (
+    _req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const resultado = await this.listPlano.execute(undefined);
+      res.status(200).json(resultado);
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+```
+
+O controller valida o formato do JSON e monta o DTO explicitamente. As regras
+de negócio continuam na entidade. `next(error)` encaminha falhas para o
+middleware de erro; não transforme erro do banco em resposta de sucesso.
+
+Arquivo `src/infra/web/express/routes/PlanoRoutes.ts`:
+
+```ts
+import { Router } from 'express';
+import { PlanoControle } from '../controle/PlanoControle';
+
+export function criarPlanoRoutes(controle: PlanoControle): Router {
+  const router = Router();
+  router.post('/planos', controle.criar);
+  router.get('/planos', controle.listar);
+  return router;
+}
+```
+
+Arquivo `src/infra/web/express/routes/index.ts`:
+
+```ts
+import { Router } from 'express';
+import { PlanoControle } from '../controle/PlanoControle';
+import { criarPlanoRoutes } from './PlanoRoutes';
+
+export function criarRoutes(planoControle: PlanoControle): Router {
+  const router = Router();
+  router.use(criarPlanoRoutes(planoControle));
+  return router;
+}
+```
+
 Endpoints iniciais propostos (ainda não existentes):
 
 | Método | Caminho | Responsabilidade |
 |---|---|---|
-| `POST` | `/planos` | Receber os dados e chamar `CreatePlano`; resposta de criação |
+| `POST` | `/planos` | Criar plano; responder `201` com `{ "id": "<UUID>" }` |
 | `GET` | `/planos` | Chamar `ListPlano` |
 | `GET` | `/planos/:id` | Consultar um plano específico, após criar o caso de uso correspondente |
 
@@ -556,7 +885,7 @@ JSON recebido
   → PlanoControle chama CreatePlano.execute(dto)
   → entidade Plano aplica regras de domínio
   → repositório persiste
-  → controller responde com status de criação e representação do plano
+  → controller responde `201` com o UUID criado
 ```
 
 Express é o framework mostrado no padrão do professor. Não copie `req.body`
@@ -568,9 +897,14 @@ Como o exemplo `UseCase` exige um argumento, para um DTO de listagem definido
 como `void` a chamada será `listPlano.execute(undefined)`. Outra opção é criar
 um DTO de entrada vazio, se esse for o padrão usado pelo professor.
 
+Essas rotas ainda não verificam se a pessoa está autenticada como
+administrador. Esta versão serve somente para demonstração local: o servidor
+fica em `127.0.0.1` e recusa `NODE_ENV=production`. Antes de disponibilizar a
+API a outros usuários, implemente autenticação e autorização.
+
 ## 10. Etapa 7 — compor os módulos e as dependências
 
-O exemplo usa `config/composition-root.ts` e um arquivo por módulo. Crie:
+o exemplo usa `config/composition-root.ts` e um arquivo por módulo. Crie:
 
 ```text
 src/
@@ -580,25 +914,57 @@ src/
       plano-module.ts
 ```
 
-`plano-module.ts` instancia o repositório concreto selecionado, os casos de uso
-e o controller do plano. `composition-root.ts` exporta os controllers para as
-rotas, como no exemplo. A composição é o lugar em que as classes concretas são
+`plano-module.ts` instancia a conexão, o repositório, os casos de uso e o
+controller do plano. `composition-root.ts` conecta o controller às rotas e
+exporta o router. A composição é o lugar em que as classes concretas são
 conhecidas.
 
 ```text
 plano-module
-  cria PlanoRepositorioMysql (ou PlanoRepositorioPg)
+  cria MysqlConexao e PlanoRepositorioMysql
   cria CreatePlano(repositorio)
   cria ListPlano(repositorio)
   cria PlanoControle(casosDeUso)
 
 composition-root
-  exporta PlanoControle para PlanoRoutes
+  cria e exporta o router para server.ts
 ```
 
 Não crie uma nova conexão dentro de cada caso de uso ou entidade. Use a
-conexão configurada em `infra/bd/<banco>/`, seguindo o formato do projeto de
+conexão configurada em `infra/bd/mysql/`, seguindo o formato do projeto de
 referência.
+
+Arquivo `src/config/modules/plano-module.ts`:
+
+```ts
+import { CreatePlano } from '../../aplicacao/usecase/plano/CreatePlano';
+import { ListPlano } from '../../aplicacao/usecase/plano/ListPlano';
+import { MysqlConexao } from '../../infra/bd/mysql/MysqlConexao';
+import { PlanoRepositorioMysql } from '../../infra/bd/mysql/PlanoRepositorioMysql';
+import { PlanoControle } from '../../infra/web/express/controle/PlanoControle';
+
+export function criarPlanoModule(): PlanoControle {
+  const conexao = new MysqlConexao();
+  const repositorio = new PlanoRepositorioMysql(conexao.pool);
+  const criarPlano = new CreatePlano(repositorio);
+  const listarPlanos = new ListPlano(repositorio);
+
+  return new PlanoControle(criarPlano, listarPlanos);
+}
+```
+
+Arquivo `src/config/composition-root.ts`:
+
+```ts
+import { criarRoutes } from '../infra/web/express/routes';
+import { criarPlanoModule } from './modules/plano-module';
+
+const planoControle = criarPlanoModule();
+export const router = criarRoutes(planoControle);
+```
+
+Cada implementação concreta é criada uma vez aqui e passada para as camadas
+que precisam dela. Entidade e caso de uso não devem instanciar conexão MySQL.
 
 ## 11. Etapa 8 — iniciar o servidor
 
@@ -614,9 +980,117 @@ Ele importa o router, cria `ApiExpress` com esse router e inicia a porta,
 seguindo a estrutura de `server.ts` do exemplo. A porta e a configuração devem
 ser centralizadas conforme o professor orientar.
 
-O projeto do professor ainda não demonstra uma estrutura de testes. Para
-respeitar a avaliação, não adicione pastas de testes ao desenho principal sem
-permissão; confirme essa regra com o professor.
+Arquivo `src/infra/web/express/ApiExpress.ts`:
+
+```ts
+import express, {
+ type ErrorRequestHandler,
+ type Router,
+} from 'express';
+
+export class ApiExpress {
+ private readonly app = express();
+
+ constructor(router: Router) {
+   this.app.use(express.json());
+   this.app.use(router);
+
+   const tratarErro: ErrorRequestHandler = (erro, _req, res, _next) => {
+     console.error(erro);
+     res.status(500).json({ erro: 'Erro interno do servidor.' });
+   };
+   this.app.use(tratarErro);
+ }
+
+ listen(porta: number): void {
+   this.app.listen(porta, '127.0.0.1');
+ }
+}
+```
+
+Arquivo `src/server.ts`:
+
+```ts
+import { router } from './config/composition-root';
+import { ApiExpress } from './infra/web/express/ApiExpress';
+
+const porta = Number(process.env.PORT ?? '3000');
+if (!Number.isInteger(porta) || porta < 1 || porta > 65535) {
+ throw new Error('PORT deve ser uma porta válida');
+}
+
+const api = new ApiExpress(router);
+api.listen(porta);
+console.log(`API iniciada na porta ${porta}`);
+```
+
+Para executar TypeScript no desenvolvimento e gerar JavaScript para produção,
+instale as ferramentas:
+
+```bash
+npm install --save-dev typescript tsx
+```
+
+Adicione estes scripts ao objeto `scripts` já existente no `package.json`; não
+apague as dependências atuais:
+
+```json
+{
+ "scripts": {
+   "dev": "tsx watch src/server.ts",
+   "build": "tsc",
+   "start": "node dist/src/server.js"
+ }
+}
+```
+
+Crie `tsconfig.json` na raiz:
+
+```json
+{
+ "compilerOptions": {
+   "target": "ES2022",
+   "module": "Node16",
+   "moduleResolution": "Node16",
+   "rootDir": ".",
+   "outDir": "dist",
+   "strict": true,
+   "esModuleInterop": true,
+   "skipLibCheck": true,
+   "types": ["node"]
+ },
+ "include": ["src/**/*.ts"]
+}
+```
+
+Depois de preencher as variáveis MySQL no terminal, execute:
+
+```bash
+npm run build
+npm run dev
+```
+
+`npm run build` deve terminar sem erros de TypeScript. `npm run dev` inicia o
+servidor; teste `GET http://localhost:3000/planos` e depois envie um `POST`
+com `{"nome":"Mensal","valor":99.9,"duracaoMeses":1}`. No macOS, estes comandos
+fazem as duas chamadas:
+
+```bash
+curl -i http://localhost:3000/planos
+curl -i -X POST http://localhost:3000/planos \
+  -H 'Content-Type: application/json' \
+  -d '{"nome":"Mensal","valor":99.9,"duracaoMeses":1}'
+```
+
+O POST deve devolver status `201` e um objeto `{ "id": "<UUID>" }`. O GET deve
+devolver status `200` e um objeto `{ "planos": [...] }`; cada item contém
+`id`, `nome`, `valor`, `duracaoMeses` e `ativo`. Se a tabela ou o banco não
+estiverem disponíveis, a API deve mostrar a falha no terminal, não responder
+como se tivesse salvado.
+
+Os testes de domínio/caso de uso estão em `tests/planos.test.ts`. Eles não
+acessam o MySQL; a confirmação de criação e listagem persistidas precisa ser
+feita com o banco configurado.
 
 ## 12. Depois de planos: sequência sugerida para os outros módulos
 
@@ -644,7 +1118,7 @@ dominio/entidades/<Entidade>.ts
 dominio/repositorios/<Modulo>Repositorio.ts
 aplicacao/dto/<modulo>/
 aplicacao/usecase/<modulo>/
-infra/bd/mysql/ ou infra/bd/pg/
+infra/bd/mysql/
 infra/web/express/controle/
 infra/web/express/routes/
 config/modules/<modulo>-module.ts
@@ -684,22 +1158,22 @@ composição do módulo → registro no `composition-root` → inicialização e
 
 Marque cada item somente quando estiver concluído:
 
-- [ ] Confirmar quem pode gerenciar planos e quais campos podem ser alterados.
-- [ ] Confirmar se o padrão de IDs será inteiro ou UUID.
-- [ ] Confirmar se plano novo inicia ativo ou inativo.
-- [ ] Adaptar `Plano` ao estilo de factory e persistência aprovado pelo professor.
-- [ ] Criar `dominio/repositorios/PlanoRepositorio.ts`.
-- [ ] Criar DTOs e `aplicacao/usecase/UseCase.ts`.
-- [ ] Implementar `CreatePlano` e `ListPlano`.
-- [ ] Escolher MySQL ou PostgreSQL e criar o adaptador em `infra/bd/`.
-- [ ] Implementar `PlanoControle` e as rotas Express.
-- [ ] Compor o módulo em `config/modules/plano-module.ts`.
-- [ ] Registrar o módulo em `config/composition-root.ts`.
-- [ ] Ligar router e `ApiExpress` em `server.ts`.
-- [ ] Confirmar com o professor se testes automatizados são exigidos e onde ficam.
-- [ ] Testar `POST /planos` de ponta a ponta.
+- [x] Definir MySQL, UUID, administrador como único perfil autorizado, campos editáveis e estado inicial inativo.
+- [x] Adaptar entidades e chaves estrangeiras existentes para IDs UUID.
+- [x] Adaptar `Plano` ao estilo de factory e persistência.
+- [x] Criar `dominio/repositorios/PlanoRepositorio.ts`.
+- [x] Criar DTOs e `aplicacao/usecase/UseCase.ts`.
+- [x] Implementar `CreatePlano` e `ListPlano`.
+- [x] Criar o adaptador MySQL em `infra/bd/mysql/`.
+- [x] Implementar `PlanoControle` e as rotas Express.
+- [x] Compor o módulo em `config/modules/plano-module.ts`.
+- [x] Registrar o módulo em `config/composition-root.ts`.
+- [x] Ligar router e `ApiExpress` em `server.ts`.
+- [x] Criar testes automatizados de domínio e casos de uso.
+- [ ] Configurar o MySQL local e executar `POST` e `GET` com persistência.
+- [ ] Adicionar autenticação/autorização antes de expor a rota a outras pessoas.
 
-O próximo passo prático é confirmar com o professor a regra de ID (inteiro ou
-UUID) e quem pode gerenciar planos. Depois implementaremos o primeiro arquivo
-no caminho esperado e avançaremos somente quando você entender por que ele
-existe e como verificar que está funcionando.
+O próximo passo é configurar o MySQL e conferir o fluxo persistido seguindo os
+comandos acima. Antes de disponibilizar a API para outros usuários, implemente
+autenticação de administrador; antes de criar edição de plano, decida como ela
+afeta matrículas existentes.

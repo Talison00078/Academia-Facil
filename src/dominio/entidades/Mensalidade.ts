@@ -1,11 +1,11 @@
 import { copiarData, exigirData, exigirNaoNegativo } from '../shared/validacoes';
 export type StatusMensalidade = 'PENDENTE' | 'PAGA' | 'ATRASADA' | 'CANCELADA';
-export interface MensalidadeProps { matriculaId: number; competencia: Date; valor: number; dataVencimento: Date; status: StatusMensalidade; }
+export interface MensalidadeProps { matriculaId: string; competencia: Date; valor: number; dataVencimento: Date; status: StatusMensalidade; }
 export class Mensalidade {
 
   private props: MensalidadeProps;
 
-  constructor(public readonly id: number, props: MensalidadeProps) {
+  constructor(public readonly id: string, props: MensalidadeProps) {
     exigirData(props.competencia, 'Competência'); exigirData(props.dataVencimento, 'Vencimento'); 
     exigirNaoNegativo(props.valor, 'Valor');
 

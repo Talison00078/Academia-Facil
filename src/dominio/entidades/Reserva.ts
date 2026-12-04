@@ -1,10 +1,10 @@
 import { copiarData, exigirData } from '../shared/validacoes';
 export type StatusReserva = 'CONFIRMADA' | 'CANCELADA';
-export interface ReservaProps { agendamentoId: number; alunoId: number; dataReserva: Date; status: StatusReserva; }
+export interface ReservaProps { agendamentoId: string; alunoId: string; dataReserva: Date; status: StatusReserva; }
 export class Reserva {
   private props: ReservaProps;
 
-  constructor(public readonly id: number, props: ReservaProps) {
+  constructor(public readonly id: string, props: ReservaProps) {
     exigirData(props.dataReserva, 'Data da reserva'); 
     this.props = { ...props, dataReserva: copiarData(props.dataReserva) };
   }

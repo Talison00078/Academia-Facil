@@ -4,7 +4,7 @@ export class Aviso {
 
   private props: AvisoProps;
 
-  constructor(public readonly id: number, props: AvisoProps) {
+  constructor(public readonly id: string, props: AvisoProps) {
     exigirData(props.dataPublicacao, 'Data de publicação');
     this.props = { titulo: exigirTexto(props.titulo, 'Título'), 
     texto: exigirTexto(props.texto, 'Texto'),

@@ -1,10 +1,10 @@
 import { copiarData, exigirData } from '../shared/validacoes';
-export interface FichaTreinoProps { alunoId: number; profissionalId: number; dataCriacao: Date; ativa: boolean; }
+export interface FichaTreinoProps { alunoId: string; profissionalId: string; dataCriacao: Date; ativa: boolean; }
 export class FichaTreino {
 
   private props: FichaTreinoProps;
 
-  constructor(public readonly id: number, props: FichaTreinoProps) {
+  constructor(public readonly id: string, props: FichaTreinoProps) {
     exigirData(props.dataCriacao, 'Data de criação'); 
     this.props = { ...props, dataCriacao: copiarData(props.dataCriacao) };
   }

@@ -1,10 +1,10 @@
 import { copiarData, exigirData } from '../shared/validacoes';
 export type StatusMatricula = 'ATIVA' | 'VENCIDA' | 'CANCELADA';
-export interface MatriculaProps { alunoId: number; planoId: number; dataMatricula: Date; dataVencimento: Date; status: StatusMatricula; }
+export interface MatriculaProps { alunoId: string; planoId: string; dataMatricula: Date; dataVencimento: Date; status: StatusMatricula; }
 export class Matricula {
 
   private props: MatriculaProps;
-  constructor(public readonly id: number, props: MatriculaProps) {
+  constructor(public readonly id: string, props: MatriculaProps) {
     exigirData(props.dataMatricula, 'Data de matrícula'); 
     exigirData(props.dataVencimento, 'Vencimento');
 

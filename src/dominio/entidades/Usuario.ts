@@ -3,7 +3,7 @@ export type PerfilUsuario = 'ADMIN' | 'GERENTE' | 'FUNCIONARIO' | 'INSTRUTOR' | 
 export interface UsuarioProps { nome: string; email: string; senhaHash: string; telefone: string; perfil: PerfilUsuario; }
 export class Usuario {
   private props: UsuarioProps;
-  constructor(public readonly id: number, props: UsuarioProps) {
+  constructor(public readonly id: string, props: UsuarioProps) {
     this.props = { nome: exigirTexto(props.nome, 'Nome'), email: exigirEmail(props.email),
       senhaHash: exigirTexto(props.senhaHash, 'Hash da senha'), telefone: exigirTexto(props.telefone, 'Telefone'), perfil: props.perfil };
   }

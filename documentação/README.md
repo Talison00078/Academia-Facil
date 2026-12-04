@@ -9,16 +9,17 @@ propostas já foram implementadas.
 
 Não tente implementar todas as camadas de uma vez. Trabalhe nesta ordem:
 
-1. **Entenda o estado atual:** o projeto tem somente entidades e validações em
-   `src/dominio/`. Ainda não existe API, banco ou caso de uso funcionando.
-2. **Confirme as decisões pendentes:** primeiro pergunte ao professor ou ao
-   grupo qual banco será usado, como os IDs serão gerados e quais regras valem
-   para planos.
-3. **Implemente um único módulo:** use `Plano` como exercício inicial.
+1. **Entenda o estado atual:** o primeiro fluxo de planos já tem entidade,
+   casos de uso, repositório MySQL e rotas HTTP. Os outros módulos ainda estão
+   somente no domínio.
+2. **Use as decisões confirmadas para o primeiro fluxo:** MySQL, UUID,
+   administrador como único perfil autorizado, nome/valor/duração editáveis e
+   planos novos inativos.
+3. **Estude um único módulo:** use o fluxo de `Plano` para entender cada camada.
 4. **Faça cada arquivo ser revisado antes do próximo:** entidade → repositório →
    casos de uso → banco → Express → composição → servidor.
-5. **Teste a primeira rota:** só avance para outros módulos depois de conseguir
-   criar e listar planos pela API.
+5. **Execute a primeira rota:** configure o MySQL local e teste a criação e a
+   listagem de planos antes de começar outro módulo.
 
 ### O que fazer agora
 
@@ -30,37 +31,31 @@ git status
 npm install
 ```
 
-Não execute comandos de criação de arquivos até confirmar as decisões abaixo
-com o professor:
-
-- banco: MySQL ou PostgreSQL;
-- ID: inteiro ou UUID;
-- campos permitidos na edição de plano;
-- plano novo: ativo ou inativo;
-- autorização: quem pode criar, editar ou desativar planos.
-
-Depois dessas confirmações, siga a **Etapa 1** em
+As decisões iniciais já foram registradas e o código do fluxo de planos foi
+criado. Siga a etapa de configuração do MySQL em
 [ROTEIRO_PASSO_A_PASSO.md](./ROTEIRO_PASSO_A_PASSO.md). Esse documento explica
-o próximo arquivo a criar e como verificar o resultado.
+como cada camada funciona e como verificar o resultado.
 
 ## 1. Situação atual do projeto
 
-O código localizado está concentrado em `src/dominio/`:
+O domínio está em `src/dominio/`, e o primeiro fluxo de planos também percorre
+aplicação, infraestrutura e Express:
 
 - `entidades/`: modelos de domínio da academia, com dados, validações e algumas
   regras de negócio.
 - `shared/validacoes.ts`: funções de validação reutilizadas pelas entidades.
 
-Por enquanto, não foram encontrados:
+O fluxo de planos contém `POST /planos` e `GET /planos`, mas ainda depende de
+MySQL local configurado para persistir e listar dados. A demonstração não tem
+login: o servidor só escuta em `127.0.0.1` e se recusa a iniciar com
+`NODE_ENV=production`.
 
-- rotas HTTP, servidor ou framework web;
-- controllers ou casos de uso;
-- interfaces/portas de repositório;
-- implementação de banco de dados;
-- testes automatizados ou configuração de execução da aplicação.
+Ainda faltam autenticação/autorização de administrador, validação do fluxo
+persistido com um servidor MySQL local e os fluxos dos outros módulos (alunos,
+matrículas, pagamentos, treinos e agenda).
 
-Portanto, **não há rotas reais para chamar ainda**. A seção de rotas adiante é
-uma proposta de API futura, para orientar o desenho e a implementação.
+Por isso, as rotas de alunos, matrículas, pagamentos e demais módulos ainda
+são propostas, não funcionalidades implementadas.
 
 ## 2. Arquitetura adotada para a avaliação
 
@@ -133,9 +128,10 @@ que coordene persistência e regras de aplicação.
 
 ### Planos, matrículas e cobranças
 
-- **`Plano`**: nome, valor, duração em meses e estado ativo. A duração deve ser
-  um inteiro positivo; valor não pode ser negativo. Pode alterar o valor e
-  ativar/desativar o plano.
+- **`Plano`**: UUID, nome, valor, duração em meses e estado ativo. Um plano novo
+  começa inativo; nome, valor e duração podem ser alterados. A duração deve ser
+  um inteiro positivo; valor não pode ser negativo. Também pode ser
+  ativado/desativado.
 - **`Matricula`**: liga aluno e plano, guarda datas e estado (`ATIVA`,
   `VENCIDA`, `CANCELADA`). Verifica datas válidas e impede vencimento anterior
   à matrícula. Pode cancelar ou marcar vencida, com proteções para matrícula
@@ -180,10 +176,10 @@ que coordene persistência e regras de aplicação.
 
 ### Identificadores e estado interno
 
-As entidades recebem um `id: number` no construtor e o expõem como
-`readonly`. Isso impede reatribuir o ID pela instância, mas não gera IDs nem
-garante unicidade: essa responsabilidade ainda precisará ser definida pela
-aplicação ou persistência.
+Os IDs e as chaves estrangeiras das entidades agora usam `string` para
+representar UUID. `Plano.create()` gera o ID com `crypto.randomUUID()`; as
+demais entidades ainda recebem seu ID no construtor, portanto os futuros casos
+de uso ou adaptadores deverão fornecer UUIDs válidos ao criá-las.
 
 Em várias entidades, os dados ficam em `private props`, são lidos por getters e
 alterados por métodos de domínio. Assim, por exemplo, a alteração de valor de
@@ -289,19 +285,18 @@ teste-a.
 
 ## 7. Próximos passos para implementar você mesmo
 
-1. **Confirmar requisitos do domínio.** Defina regras ainda abertas: formato de
-   IDs, regras de CPF/CREF, cancelamento e reembolso, validade de reservas,
-   geração de mensalidades, permissões por perfil e limites de consulta.
-2. **Alinhar as entidades ao exemplo.** Preserve as regras existentes e confirme
-   o estilo de factories e mapeamento de persistência exigido.
-3. **Definir o repositório no domínio.** Crie o contrato em
-   `src/dominio/repositorios/`, seguindo o formato de `LivroRepositorio`.
-4. **Criar DTOs e casos de uso.** Coloque DTOs em
+1. **Confirmar regras dos próximos módulos.** Defina regras ainda abertas:
+   CPF/CREF, cancelamento e reembolso, validade de reservas, geração de
+   mensalidades, permissões por perfil e limites de consulta.
+2. **Alinhar as próximas entidades ao exemplo.** Preserve as regras existentes
+   e siga o padrão de factories e mapeamento de persistência usado em `Plano`.
+3. **Definir o repositório de cada módulo no domínio.** Crie o contrato em
+   `src/dominio/repositorios/`, seguindo o formato de `PlanoRepositorio`.
+4. **Criar DTOs e casos de uso para o módulo escolhido.** Coloque DTOs em
    `src/aplicacao/dto/<modulo>/` e casos de uso em
    `src/aplicacao/usecase/<modulo>/`, implementando `UseCase`.
-5. **Implementar o banco.** Escolha MySQL ou PostgreSQL e implemente o contrato
-   em `src/infra/bd/mysql/` ou `src/infra/bd/pg/`, mantendo o mapeamento entre
-   registros e entidades fora do domínio.
+5. **Implementar o banco.** Use MySQL em `src/infra/bd/mysql/`, mantendo o
+   mapeamento entre registros e entidades fora do domínio.
 6. **Adicionar HTTP com Express.** Crie controllers em
    `src/infra/web/express/controle/` e rotas em
    `src/infra/web/express/routes/`. Não passe diretamente o corpo HTTP para a
@@ -311,9 +306,10 @@ teste-a.
 8. **Tratar segurança e observabilidade.** Autentique usuários, autorize cada
    operação por perfil, proteja credenciais, valide entradas e registre erros
    sem incluir senhas ou dados sensíveis nos logs.
-9. **Validar o fluxo completo.** Verifique rota, autorização, caso de uso e
-    persistência. Confirme com o professor se testes automatizados são exigidos
-    e em qual pasta devem ser adicionados, pois o exemplo não mostra essa pasta.
+9. **Validar o fluxo completo.** Rode `npm test` e `npm run build`; depois
+    configure MySQL e verifique a persistência da rota. A rota de planos ainda
+    não tem autenticação; não a disponibilize a outros usuários antes de
+    implementar autorização de administrador.
 
 Estrutura de referência:
 
@@ -516,9 +512,8 @@ uma funcionalidade pequena para percorrer todas as camadas.
 Um bom exercício inicial é **gestão de planos**, pois `Plano` já existe e evita
 começar pelos fluxos mais interligados de matrículas, pagamentos ou reservas:
 
-1. Escrever e confirmar as regras de criar, listar, editar, ativar e desativar
-   planos; esclarecer se funcionário/gerente podem alterar planos, pois uma
-   restrição geral diz que só o administrador altera valores e permissões.
+1. Implementar as regras confirmadas de criar, listar, editar, ativar e
+   desativar planos; a autorização é exclusiva do administrador.
 2. Criar testes unitários para as regras da entidade `Plano`.
 3. Definir o caso de uso (por exemplo, criar plano) e o contrato de repositório
    que ele precisa.

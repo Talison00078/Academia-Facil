@@ -1,10 +1,10 @@
 import { copiarData, exigirData, exigirNaoNegativo, exigirTexto } from '../shared/validacoes';
-export interface PagamentoProps { mensalidadeId: number; valor: number; dataPagamento: Date; formaPagamento: string; comprovanteUrl: string; }
+export interface PagamentoProps { mensalidadeId: string; valor: number; dataPagamento: Date; formaPagamento: string; comprovanteUrl: string; }
 export class Pagamento {
 
   private props: PagamentoProps;
 
-  constructor(public readonly id: number, props: PagamentoProps) {
+  constructor(public readonly id: string, props: PagamentoProps) {
     exigirNaoNegativo(props.valor, 'Valor'); exigirData(props.dataPagamento, 'Data do pagamento');
     this.props = { ...props, dataPagamento: copiarData(props.dataPagamento),
       formaPagamento: exigirTexto(props.formaPagamento, 'Forma de pagamento'),

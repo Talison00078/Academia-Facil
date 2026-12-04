@@ -1,11 +1,11 @@
 import { exigirHorario, exigirInteiro, exigirNaoNegativo, exigirPositivo, exigirTexto } from '../shared/validacoes';
 export type StatusAgendamento = 'ATIVO' | 'CANCELADO';
-export interface AgendamentoProps { profissionalId: number; hora: string; diasSemana: number[]; tipo: string; status: StatusAgendamento; vagasDisponiveis: number; capacidade: number; }
+export interface AgendamentoProps { profissionalId: string; hora: string; diasSemana: number[]; tipo: string; status: StatusAgendamento; vagasDisponiveis: number; capacidade: number; }
 export class Agendamento {
 
   private props: AgendamentoProps;
 
-  constructor(public readonly id: number, props: AgendamentoProps) {
+  constructor(public readonly id: string, props: AgendamentoProps) {
 
     exigirHorario(props.hora); exigirInteiro(props.capacidade, 'Capacidade'); 
     exigirPositivo(props.capacidade, 'Capacidade');

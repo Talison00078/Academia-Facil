@@ -1,10 +1,10 @@
 import { copiarData, exigirData, exigirHorario } from '../shared/validacoes';
-export interface FrequenciaProps { reservaId: number; alunoId: number; data: Date; hora: string; }
+export interface FrequenciaProps { reservaId: string; alunoId: string; data: Date; hora: string; }
 export class Frequencia {
 
   private props: FrequenciaProps;
 
-  constructor(public readonly id: number, props: FrequenciaProps) {
+  constructor(public readonly id: string, props: FrequenciaProps) {
     exigirData(props.data, 'Data da frequência'); 
     exigirHorario(props.hora);
     
