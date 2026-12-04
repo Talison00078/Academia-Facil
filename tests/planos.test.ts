@@ -5,6 +5,8 @@ import { ListPlano } from '../src/aplicacao/usecase/plano/ListPlano';
 import { Plano } from '../src/dominio/entidades/Plano';
 import type { PlanoRepositorio } from '../src/dominio/repositorios/PlanoRepositorio';
 import { ErroValidacao } from '../src/dominio/shared/validacoes';
+import { FindPlano } from '../src/aplicacao/usecase/plano/FindPlano';
+import { UpdatePlano } from '../src/aplicacao/usecase/plano/UpdatePlano';
 
 class PlanoRepositorioMemoria implements PlanoRepositorio {
   readonly planos: Plano[] = [];
@@ -19,6 +21,16 @@ class PlanoRepositorioMemoria implements PlanoRepositorio {
 
   async listar(): Promise<Plano[]> {
     return [...this.planos];
+  }
+
+  async atualizar(plano: Plano): Promise<void> {
+    const index = this.planos.findIndex(
+      item => item.id === plano.id
+    );
+
+    if (index !== -1) {
+      this.planos[index] = plano;
+    }
   }
 }
 
@@ -86,4 +98,78 @@ test('ListPlano devolve apenas os campos públicos dos planos', async () => {
       },
     ],
   });
+});
+test('FindPlano encontra plano pelo UUID', async () => {
+  const repositorio = new PlanoRepositorioMemoria();
+
+  const plano = Plano.create({
+    nome: 'Mensal',
+    valor: 99.9,
+    duracaoMeses: 1,
+  });
+
+  await repositorio.salvar(plano);
+
+  const resultado = await new FindPlano(repositorio).execute({
+    id: plano.id,
+  });
+
+  assert.deepEqual(resultado, plano.toPersistence());
+});
+
+test('FindPlano retorna null para plano inexistente', async () => {
+  const repositorio = new PlanoRepositorioMemoria();
+
+  const resultado = await new FindPlano(repositorio).execute({
+    id: globalThis.crypto.randomUUID(),
+  });
+
+  assert.equal(resultado, null);
+});
+
+test('UpdatePlano atualiza e ativa o plano', async () => {
+  const repositorio = new PlanoRepositorioMemoria();
+
+  const plano = Plano.create({
+    nome: 'Mensal',
+    valor: 99.9,
+    duracaoMeses: 1,
+  });
+
+  await repositorio.salvar(plano);
+
+  const resultado = await new UpdatePlano(repositorio).execute({
+    id: plano.id,
+    nome: 'Mensal Premium',
+    valor: 119.9,
+    duracaoMeses: 1,
+    ativo: true,
+  });
+
+  assert.deepEqual(resultado, {
+    id: plano.id,
+    nome: 'Mensal Premium',
+    valor: 119.9,
+    duracaoMeses: 1,
+    ativo: true,
+  });
+
+  const salvo = await repositorio.buscarPorId(plano.id);
+
+  assert.equal(salvo?.valor, 119.9);
+  assert.equal(salvo?.ativo, true);
+});
+
+test('UpdatePlano retorna null para plano inexistente', async () => {
+  const repositorio = new PlanoRepositorioMemoria();
+
+  const resultado = await new UpdatePlano(repositorio).execute({
+    id: globalThis.crypto.randomUUID(),
+    nome: 'Mensal',
+    valor: 99.9,
+    duracaoMeses: 1,
+    ativo: true,
+  });
+
+  assert.equal(resultado, null);
 });

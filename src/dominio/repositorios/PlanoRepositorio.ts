@@ -5,4 +5,5 @@ export interface PlanoRepositorio {
   salvar(plano: Plano): Promise<void>;
   buscarPorId(id: string): Promise<Plano | null>;
   listar(): Promise<Plano[]>;
+  atualizar(plano: Plano): Promise<void>;
 }
