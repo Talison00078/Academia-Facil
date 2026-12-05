@@ -14,3 +14,21 @@ CREATE TABLE IF NOT EXISTS PLANO (
   CONSTRAINT chk_plano_valor CHECK (valor >= 0),
   CONSTRAINT chk_plano_duracao CHECK (duracao_meses > 0)
 );
+
+CREATE TABLE IF NOT EXISTS USUARIO (
+  id_usuario CHAR(36) NOT NULL,
+  nome VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  senha_hash VARCHAR(255) NOT NULL,
+  telefone VARCHAR(20) NOT NULL,
+  perfil ENUM(
+    'ADMIN',
+    'GERENTE',
+    'FUNCIONARIO',
+    'INSTRUTOR',
+    'ALUNO'
+  ) NOT NULL DEFAULT 'ALUNO',
+
+  PRIMARY KEY (id_usuario),
+  CONSTRAINT uq_usuario_email UNIQUE (email)
+);
