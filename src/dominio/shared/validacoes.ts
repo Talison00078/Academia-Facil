@@ -30,3 +30,30 @@ export function exigirEmail(email: string): string {
   return normalizado;
 }
 export function copiarData(data: Date): Date { return new Date(data.getTime()); }
+export function exigirCpf(cpf: string): string {
+  const valor = cpf.replace(/[.\-\s]/g, '');
+
+  if (
+    !/^\d{11}$/.test(valor) ||
+    /^(\d)\1{10}$/.test(valor)
+  ) {
+    throw new ErroValidacao('CPF inválido');
+  }
+
+  for (let tamanho = 9; tamanho <= 10; tamanho++) {
+    let soma = 0;
+
+    for (let i = 0; i < tamanho; i++) {
+      soma += Number(valor[i]) * (tamanho + 1 - i);
+    }
+
+    const resto = (soma * 10) % 11;
+    const digito = resto === 10 ? 0 : resto;
+
+    if (digito !== Number(valor[tamanho])) {
+      throw new ErroValidacao('CPF inválido');
+    }
+  }
+
+  return valor;
+}
