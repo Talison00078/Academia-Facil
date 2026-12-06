@@ -1,12 +1,36 @@
-import { criarRoutes } from '../infra/web/express/routes';
-import { criarPlanoModule } from './modules/plano-module';
+import { criarRoutes } from
+  '../infra/web/express/routes';
 
-// O modo demo não tem autenticação; não permita expor as rotas em produção.
+import { criarPlanoModule } from
+  './modules/plano-module';
+
+import { criarUsuarioModule } from
+  './modules/usuario-module';
+
+import { JwtTokenVerificador } from
+  '../infra/seguranca/JwtTokenVerificador';
+
 if (process.env.NODE_ENV === 'production') {
   throw new Error(
-    'A API de planos está sem autenticação e só pode rodar em modo local de demonstração.',
+    'A API ainda está restrita ao ambiente local.'
   );
 }
 
+const secret = process.env.JWT_SECRET;
+
+if (!secret) {
+  throw new Error('JWT_SECRET não configurado.');
+}
+
+const tokenVerificador = new JwtTokenVerificador(secret);
+
 const planoControle = criarPlanoModule();
-export const router = criarRoutes(planoControle);
+
+const usuarioModule = criarUsuarioModule(secret);
+
+export const router = criarRoutes(
+  planoControle,
+  usuarioModule.controle,
+  tokenVerificador,
+  usuarioModule.buscarUsuario
+);
