@@ -32,7 +32,9 @@ export class CancelarMatricula implements UseCase<
 
     matricula.cancelar();
 
-    await this.repositorio.atualizar(matricula);
+    await this.repositorio.cancelarComMensalidades(
+      matricula
+    );
 
     return {
       id: matricula.id,

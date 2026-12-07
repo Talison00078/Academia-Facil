@@ -15,6 +15,8 @@ import type {
   MatriculaRepositorio
 } from '../../../dominio/repositorios/MatriculaRepositorio';
 
+import { Mensalidade } from '../../../dominio/entidades/Mensalidade';
+
 interface MatriculaRow extends RowDataPacket {
   id_matricula: string;
   id_aluno: string;
@@ -70,89 +72,119 @@ export class MatriculaRepositorioMysql
 
   async salvarSubstituindoVencida(
     matricula: Matricula,
-    vencida: Matricula | null
-  ): Promise<void> {
+    vencida: Matricula | null,
+    mensalidade: Mensalidade
+): Promise<void> {
 
     const tx = await this.pool.getConnection();
 
     try {
 
-      await tx.beginTransaction();
+        await tx.beginTransaction();
 
-      const dados = matricula.toPersistence();
+        const dados = matricula.toPersistence();
+        const cobranca = mensalidade.toPersistence();
 
-      if (vencida) {
+        if (cobranca.matriculaId !== dados.id) {
+            throw new ErroValidacao(
+                'A mensalidade não pertence à matrícula.'
+            );
+        }
 
-        const [resultado] = await tx.execute<ResultSetHeader>(
-          `UPDATE MATRICULA
-           SET status = 'VENCIDA'
-           WHERE id_matricula = ?
-           AND id_aluno = ?
-           AND status = 'ATIVA'
-           AND data_vencimento < ?`,
-          [
-            vencida.id,
-            dados.alunoId,
-            dados.dataMatricula.toISOString().slice(0, 10)
-          ]
+        if (vencida) {
+
+            const [resultado] =
+                await tx.execute<ResultSetHeader>(
+                    `UPDATE MATRICULA
+                     SET status = 'VENCIDA'
+                     WHERE id_matricula = ?
+                     AND id_aluno = ?
+                     AND status = 'ATIVA'
+                     AND data_vencimento < ?`,
+                    [
+                        vencida.id,
+                        dados.alunoId,
+                        dados.dataMatricula.toISOString().slice(0, 10)
+                    ]
+                );
+
+            if (resultado.affectedRows !== 1) {
+                throw new ErroValidacao(
+                    'A matrícula anterior foi modificada.'
+                );
+            }
+        }
+
+        // Persistir matrícula
+        await tx.execute(
+            `INSERT INTO MATRICULA (
+                id_matricula,
+                id_aluno,
+                id_plano,
+                data_matricula,
+                data_vencimento,
+                valor_contratado,
+                status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [
+                dados.id,
+                dados.alunoId,
+                dados.planoId,
+                dados.dataMatricula.toISOString().slice(0, 10),
+                dados.dataVencimento.toISOString().slice(0, 10),
+                dados.valorContratado,
+                dados.status
+            ]
         );
 
-        if (resultado.affectedRows !== 1) {
-          throw new ErroValidacao(
-            'A matrícula anterior foi modificada.'
-          );
-        }
-      }
+        // Persistir mensalidade
+        await tx.execute(
+            `INSERT INTO MENSALIDADE (
+                id_mensalidade,
+                id_matricula,
+                competencia,
+                valor,
+                data_vencimento,
+                status
+            ) VALUES (?, ?, ?, ?, ?, ?)`,
+            [
+                cobranca.id,
+                cobranca.matriculaId,
+                cobranca.competencia.toISOString().slice(0, 10),
+                cobranca.valor,
+                cobranca.dataVencimento.toISOString().slice(0, 10),
+                cobranca.status
+            ]
+        );
 
-      await tx.execute(
-        `INSERT INTO MATRICULA (
-          id_matricula,
-          id_aluno,
-          id_plano,
-          data_matricula,
-          data_vencimento,
-          valor_contratado,
-          status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [
-          dados.id,
-          dados.alunoId,
-          dados.planoId,
-          dados.dataMatricula.toISOString().slice(0, 10),
-          dados.dataVencimento.toISOString().slice(0, 10),
-          dados.valorContratado,
-          dados.status
-        ]
-      );
-
-      await tx.commit();
+        await tx.commit();
 
     } catch (error) {
 
-      await tx.rollback();
+        await tx.rollback();
 
-      if (
-        typeof error === 'object' &&
-        error !== null &&
-        'code' in error &&
-        error.code === 'ER_DUP_ENTRY' &&
-        'message' in error &&
-        typeof error.message === 'string' &&
-        error.message.includes('uq_matricula_ativa')
-      ) {
-        throw new ErroValidacao(
-          'O aluno já possui uma matrícula ativa.'
-        );
-      }
+        if (
+            typeof error === 'object' &&
+            error !== null &&
+            'code' in error &&
+            error.code === 'ER_DUP_ENTRY' &&
+            'message' in error &&
+            typeof error.message === 'string' &&
+            error.message.includes('uq_matricula_ativa')
+        ) {
+            throw new ErroValidacao(
+                'O aluno já possui uma matrícula ativa.'
+            );
+        }
 
-      throw error;
+        throw error;
 
     } finally {
 
-      tx.release();
+        tx.release();
 
     }
-  }
+}
 
   async buscarPorId(id: string): Promise<Matricula | null> {
 
@@ -222,6 +254,59 @@ export class MatriculaRepositorioMysql
       ]
     );
   }
+
+  async cancelarComMensalidades(
+    matricula: Matricula
+    ): Promise<void> {
+
+      if (matricula.status !== 'CANCELADA') {
+        throw new ErroValidacao(
+          'A matrícula precisa estar cancelada.'
+        );
+      }
+
+      const tx = await this.pool.getConnection();
+
+      try {
+
+        await tx.beginTransaction();
+
+        const [resultado] = await tx.execute<ResultSetHeader>(
+          `UPDATE MATRICULA
+          SET status = 'CANCELADA'
+          WHERE id_matricula = ?
+          AND status IN ('ATIVA', 'VENCIDA')`,
+          [matricula.id]
+        );
+
+        if (resultado.affectedRows !== 1) {
+          throw new ErroValidacao(
+            'A matrícula não pode ser cancelada.'
+          );
+        }
+
+        await tx.execute(
+          `UPDATE MENSALIDADE
+          SET status = 'CANCELADA'
+          WHERE id_matricula = ?
+          AND status IN ('PENDENTE', 'VENCIDA')`,
+          [matricula.id]
+        );
+
+        await tx.commit();
+
+      } catch (error) {
+
+        await tx.rollback();
+
+        throw error;
+
+      } finally {
+
+        tx.release();
+
+      }
+    }
 
   async marcarVencidas(
     dataReferencia: Date

@@ -61,3 +61,33 @@ CREATE TABLE IF NOT EXISTS MATRICULA (
         CHECK (valor_contratado >= 0)
 
 ) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS MENSALIDADE (
+    id_mensalidade CHAR(36) NOT NULL,
+    id_matricula CHAR(36) NOT NULL,
+    competencia DATE NOT NULL,
+    valor DECIMAL(10,2) NOT NULL,
+    data_vencimento DATE NOT NULL,
+
+    status ENUM(
+        'PENDENTE',
+        'PAGA',
+        'VENCIDA',
+        'CANCELADA'
+    ) NOT NULL DEFAULT 'PENDENTE',
+
+    PRIMARY KEY (id_mensalidade),
+
+    CONSTRAINT fk_mensalidade_matricula
+        FOREIGN KEY (id_matricula)
+        REFERENCES MATRICULA(id_matricula),
+
+    CONSTRAINT uq_mensalidade_competencia
+        UNIQUE (id_matricula, competencia),
+
+    CONSTRAINT chk_mensalidade_valor
+        CHECK (valor >= 0),
+
+    CONSTRAINT chk_mensalidade_competencia
+        CHECK (DAYOFMONTH(competencia) = 1)
+
+) ENGINE=InnoDB;

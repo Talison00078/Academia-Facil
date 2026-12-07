@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { Mensalidade } from '../src/dominio/entidades/Mensalidade';
 import { Matricula } from '../src/dominio/entidades/Matricula';
 import { Aluno } from '../src/dominio/entidades/Aluno';
 import { Plano } from '../src/dominio/entidades/Plano';
@@ -87,6 +88,17 @@ class PlanoRepositorioMemoria implements PlanoRepositorio {
 
 class MatriculaRepositorioMemoria implements MatriculaRepositorio {
 
+  private mensalidades = new Map<
+    string,
+    ReturnType<Mensalidade['toPersistence']>
+  >();
+
+  async listarMensalidadesPorMatricula(id: string): Promise<Mensalidade[]> {
+    return Array.from(this.mensalidades.values())
+      .filter(dados => dados.matriculaId === id)
+      .map(dados => Mensalidade.fromPersistence(dados));
+  }
+
   private dados = new Map<
     string,
     ReturnType<Matricula['toPersistence']>
@@ -101,8 +113,13 @@ class MatriculaRepositorioMemoria implements MatriculaRepositorio {
 
   async salvarSubstituindoVencida(
     matricula: Matricula,
-    vencida: Matricula | null
+    vencida: Matricula | null,
+    mensalidade: Mensalidade
   ): Promise<void> {
+
+    if (mensalidade.matriculaId !== matricula.id) {
+      throw new Error('A mensalidade não pertence à matrícula.');
+    }
 
     if (vencida) {
       this.dados.set(
@@ -115,6 +132,8 @@ class MatriculaRepositorioMemoria implements MatriculaRepositorio {
       matricula.id,
       matricula.toPersistence()
     );
+
+    this.mensalidades.set(mensalidade.id, mensalidade.toPersistence());
   }
 
   async buscarPorId(id: string): Promise<Matricula | null> {
@@ -179,6 +198,35 @@ class MatriculaRepositorioMemoria implements MatriculaRepositorio {
 
     return quantidade;
   }
+
+  async cancelarComMensalidades(
+        matricula: Matricula
+        ): Promise<void> {
+
+        await this.atualizar(matricula);
+
+        for (const dados of this.mensalidades.values()) {
+
+            if (
+            dados.matriculaId === matricula.id &&
+            (
+                dados.status === 'PENDENTE' ||
+                dados.status === 'VENCIDA'
+            )
+            ) {
+
+            const mensalidade =
+                Mensalidade.fromPersistence(dados);
+
+            mensalidade.cancelar();
+
+            this.mensalidades.set(
+                mensalidade.id,
+                mensalidade.toPersistence()
+            );
+            }
+        }
+    }
 }
 async function prepararCenario() {
   const alunos = new AlunoRepositorioMemoria();
@@ -546,4 +594,48 @@ test('Deve preservar o valor contratado após reajuste do plano', async () => {
   const nova = await c.criarMatricula.execute(input);
   assert.equal((await buscar.execute({ id: nova.id }))?.valorContratado, 100);
   assert.equal((await buscar.execute({ id: antiga.id }))?.valorContratado, 80);
+});
+
+
+test('Deve gerar a mensalidade inicial vinculada à matrícula', async () => {
+  const c = await prepararCenario();
+  const resultado = await c.criarMatricula.execute({
+    idAluno: c.aluno.id, idPlano: c.plano.id
+  });
+  const matricula = await c.matriculas.buscarPorId(resultado.id);
+  assert.ok(matricula);
+  const cobrancas = await c.matriculas.listarMensalidadesPorMatricula(resultado.id);
+  assert.equal(cobrancas.length, 1);
+  const mensalidade = cobrancas[0];
+  assert.equal(mensalidade.matriculaId, matricula.id);
+  assert.equal(mensalidade.status, 'PENDENTE');
+  assert.equal(mensalidade.valor, matricula.valorContratado);
+  assert.equal(mensalidade.dataVencimento.toISOString(), matricula.dataMatricula.toISOString());
+  const inicio = matricula.dataMatricula;
+  assert.equal(mensalidade.competencia.toISOString(),
+    new Date(Date.UTC(inicio.getUTCFullYear(), inicio.getUTCMonth(), 1)).toISOString());
+});
+
+test('Deve rejeitar plano com duração superior a um mês', async () => {
+  const c = await prepararCenario();
+  const trimestral = Plano.create({ nome: 'Plano Trimestral', valor: 100, duracaoMeses: 3 });
+  await c.planos.salvar(trimestral);
+  await assert.rejects(() => c.criarMatricula.execute({
+    idAluno: c.aluno.id, idPlano: trimestral.id
+  }), /somente planos mensais são suportados/);
+  assert.equal((await c.matriculas.listar()).length, 0);
+});
+
+test('Deve preservar o valor da mensalidade após reajuste do plano', async () => {
+  const c = await prepararCenario();
+  c.plano.alterarValor(80);
+  await c.planos.atualizar(c.plano);
+  const resultado = await c.criarMatricula.execute({
+    idAluno: c.aluno.id, idPlano: c.plano.id
+  });
+  c.plano.alterarValor(100);
+  await c.planos.atualizar(c.plano);
+  const cobrancas = await c.matriculas.listarMensalidadesPorMatricula(resultado.id);
+  assert.equal(cobrancas.length, 1);
+  assert.equal(cobrancas[0].valor, 80);
 });

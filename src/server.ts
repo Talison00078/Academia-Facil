@@ -1,7 +1,9 @@
 import 'dotenv/config';
+
 import {
   router,
-  matriculaScheduler
+  matriculaScheduler,
+  mensalidadeScheduler
 } from './config/composition-root';
 
 import { ApiExpress } from './infra/web/express/ApiExpress';
@@ -14,8 +16,9 @@ if (!Number.isInteger(porta) || porta < 1 || porta > 65535) {
 
 async function iniciar(): Promise<void> {
 
-  // Inicializar o agendador
+  // Inicializar os agendadores
   await matriculaScheduler.iniciar();
+  await mensalidadeScheduler.iniciar();
 
   // Inicializar a API
   const api = new ApiExpress(router);

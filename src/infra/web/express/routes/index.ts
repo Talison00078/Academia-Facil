@@ -4,11 +4,13 @@ import { PlanoControle } from '../controle/PlanoControle';
 import { UsuarioControle } from '../controle/UsuarioControle';
 import { AlunoControle } from '../controle/AlunoControle';
 import { MatriculaControle } from '../controle/MatriculaControle';
+import { MensalidadeControle } from '../controle/MensalidadeControle';
 
 import { criarPlanoRoutes } from './PlanoRoutes';
 import { criarUsuarioRoutes } from './UsuarioRoutes';
 import { criarAlunoRoutes } from './AlunoRoutes';
 import { criarMatriculaRoutes } from './MatriculaRoutes';
+import { criarMensalidadeRoutes } from './MensalidadeRoutes';
 
 import type {
   TokenVerificador
@@ -28,6 +30,7 @@ export function criarRoutes(
   usuarioControle: UsuarioControle,
   alunoControle: AlunoControle,
   matriculaControle: MatriculaControle,
+  mensalidadeControle: MensalidadeControle,
   tokenVerificador: TokenVerificador,
   buscarUsuario: UseCase<
     FindUsuarioInputDTO,
@@ -57,6 +60,12 @@ export function criarRoutes(
 
   router.use(criarMatriculaRoutes(
     matriculaControle,
+    tokenVerificador,
+    buscarUsuario
+  ));
+
+  router.use(criarMensalidadeRoutes(
+    mensalidadeControle,
     tokenVerificador,
     buscarUsuario
   ));

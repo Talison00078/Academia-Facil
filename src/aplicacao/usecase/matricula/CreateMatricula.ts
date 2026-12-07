@@ -1,4 +1,5 @@
 import { Matricula } from '../../../dominio/entidades/Matricula';
+import { Mensalidade } from '../../../dominio/entidades/Mensalidade';
 
 import type {
   MatriculaRepositorio
@@ -62,6 +63,13 @@ export class CreateMatricula implements UseCase<
       throw new ErroValidacao('O plano está inativo.');
     }
 
+    // Restrição temporária do MVP
+    if (plano.duracaoMeses !== 1) {
+      throw new ErroValidacao(
+        'Atualmente, somente planos mensais são suportados.'
+      );
+    }
+
     const dataMatricula = dataReferenciaBrasilia();
 
     const matriculaAtiva =
@@ -85,6 +93,7 @@ export class CreateMatricula implements UseCase<
       plano.duracaoMeses
     );
 
+    // Criar matrícula em memória
     const matricula = Matricula.create({
       alunoId: aluno.id,
       planoId: plano.id,
@@ -93,9 +102,28 @@ export class CreateMatricula implements UseCase<
       valorContratado: plano.valor
     });
 
+    // Definir competência da mensalidade
+    const competencia = new Date(
+      Date.UTC(
+        dataMatricula.getUTCFullYear(),
+        dataMatricula.getUTCMonth(),
+        1
+      )
+    );
+
+    // Criar mensalidade em memória
+    const mensalidade = Mensalidade.create({
+      matriculaId: matricula.id,
+      competencia,
+      valor: matricula.valorContratado,
+      dataVencimento: matricula.dataMatricula
+    });
+
+    // Persistir as entidades atomicamente
     await this.matriculaRepositorio.salvarSubstituindoVencida(
       matricula,
-      matriculaAtiva
+      matriculaAtiva,
+      mensalidade
     );
 
     return {
