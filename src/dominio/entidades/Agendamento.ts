@@ -1,11 +1,12 @@
 import { exigirHorario, exigirInteiro, exigirNaoNegativo, exigirPositivo, exigirTexto } from '../shared/validacoes';
 export type StatusAgendamento = 'ATIVO' | 'CANCELADO';
 export interface AgendamentoProps { profissionalId: string; hora: string; diasSemana: number[]; tipo: string; status: StatusAgendamento; vagasDisponiveis: number; capacidade: number; }
+export interface AgendamentoPersistencia extends AgendamentoProps { id: string; }
 export class Agendamento {
 
   private props: AgendamentoProps;
 
-  constructor(public readonly id: string, props: AgendamentoProps) {
+  private constructor(public readonly id: string, props: AgendamentoProps) {
 
     exigirHorario(props.hora); exigirInteiro(props.capacidade, 'Capacidade'); 
     exigirPositivo(props.capacidade, 'Capacidade');
@@ -18,6 +19,11 @@ export class Agendamento {
 
     this.props = { ...props, diasSemana: [...new Set(props.diasSemana)], tipo: exigirTexto(props.tipo, 'Tipo') };
   }
+  static create(props: Omit<AgendamentoProps, 'status' | 'vagasDisponiveis'> & Partial<Pick<AgendamentoProps, 'status' | 'vagasDisponiveis'>>): Agendamento {
+    return new Agendamento(globalThis.crypto.randomUUID(), { ...props, status: props.status ?? 'ATIVO', vagasDisponiveis: props.vagasDisponiveis ?? props.capacidade });
+  }
+  static fromPersistence({ id, ...props }: AgendamentoPersistencia): Agendamento { return new Agendamento(id, props); }
+  toPersistence(): AgendamentoPersistencia { return { id: this.id, profissionalId: this.profissionalId, hora: this.hora, diasSemana: this.diasSemana, tipo: this.tipo, status: this.status, vagasDisponiveis: this.vagasDisponiveis, capacidade: this.capacidade }; }
 
   get profissionalId() { return this.props.profissionalId; }
   get hora() { return this.props.hora; }

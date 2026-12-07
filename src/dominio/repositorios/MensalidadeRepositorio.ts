@@ -11,6 +11,10 @@ export interface MensalidadeRepositorio {
         competencia: Date
     ): Promise<Mensalidade | null>;
 
+    buscarPagaAtualPorMatricula(
+        matriculaId: string
+    ): Promise<Mensalidade | null>;
+
     listarPorMatricula(
         matriculaId: string
     ): Promise<Mensalidade[]>;

@@ -5,6 +5,7 @@ import { criarUsuarioModule } from './modules/usuario-module';
 import { criarAlunoModule } from './modules/aluno-module';
 import { criarMatriculaModule } from './modules/matricula-module';
 import { criarMensalidadeModule } from './modules/mensalidade-module';
+import { criarModulosModule } from './modules/modulos-module';
 
 import { JwtTokenVerificador } from '../infra/seguranca/JwtTokenVerificador';
 
@@ -28,6 +29,7 @@ const usuarioModule = criarUsuarioModule(secret);
 const alunoControle = criarAlunoModule();
 const matriculaModule = criarMatriculaModule();
 const mensalidadeModule = criarMensalidadeModule();
+const modulosControle = criarModulosModule();
 
 // Integração das rotas
 export const router = criarRoutes(
@@ -36,6 +38,7 @@ export const router = criarRoutes(
   alunoControle,
   matriculaModule.controle,
   mensalidadeModule.controle,
+  modulosControle,
   tokenVerificador,
   usuarioModule.buscarUsuario
 );

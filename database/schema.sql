@@ -91,3 +91,91 @@ CREATE TABLE IF NOT EXISTS MENSALIDADE (
         CHECK (DAYOFMONTH(competencia) = 1)
 
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS PROFISSIONAL (
+    id_profissional CHAR(36) NOT NULL,
+    id_usuario CHAR(36) NOT NULL,
+    cpf VARCHAR(11) NOT NULL,
+    cargo VARCHAR(100) NOT NULL,
+    tipo_profissional VARCHAR(100) NOT NULL,
+    cref VARCHAR(30) NOT NULL,
+    PRIMARY KEY (id_profissional),
+    UNIQUE KEY uq_profissional_usuario (id_usuario),
+    UNIQUE KEY uq_profissional_cpf (cpf),
+    CONSTRAINT fk_profissional_usuario FOREIGN KEY (id_usuario) REFERENCES USUARIO(id_usuario)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS FICHA_TREINO (
+    id_ficha_treino CHAR(36) NOT NULL,
+    id_aluno CHAR(36) NOT NULL,
+    id_profissional CHAR(36) NOT NULL,
+    data_criacao DATE NOT NULL,
+    ativa BOOLEAN NOT NULL DEFAULT TRUE,
+    PRIMARY KEY (id_ficha_treino),
+    CONSTRAINT fk_ficha_aluno FOREIGN KEY (id_aluno) REFERENCES ALUNO(id_aluno),
+    CONSTRAINT fk_ficha_profissional FOREIGN KEY (id_profissional) REFERENCES PROFISSIONAL(id_profissional)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS ITEM_TREINO (
+    id_item_treino CHAR(36) NOT NULL,
+    id_ficha_treino CHAR(36) NOT NULL,
+    series INT NOT NULL,
+    repeticoes INT NOT NULL,
+    carga VARCHAR(50) NOT NULL,
+    PRIMARY KEY (id_item_treino),
+    CONSTRAINT fk_item_ficha FOREIGN KEY (id_ficha_treino) REFERENCES FICHA_TREINO(id_ficha_treino)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS AGENDAMENTO (
+    id_agendamento CHAR(36) NOT NULL,
+    id_profissional CHAR(36) NOT NULL,
+    hora TIME NOT NULL,
+    dias_semana JSON NOT NULL,
+    tipo VARCHAR(100) NOT NULL,
+    status ENUM('ATIVO','CANCELADO') NOT NULL DEFAULT 'ATIVO',
+    vagas_disponiveis INT NOT NULL,
+    capacidade INT NOT NULL,
+    PRIMARY KEY (id_agendamento),
+    CONSTRAINT fk_agendamento_profissional FOREIGN KEY (id_profissional) REFERENCES PROFISSIONAL(id_profissional)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS RESERVA (
+    id_reserva CHAR(36) NOT NULL,
+    id_agendamento CHAR(36) NOT NULL,
+    id_aluno CHAR(36) NOT NULL,
+    data_reserva DATE NOT NULL,
+    status ENUM('CONFIRMADA','CANCELADA') NOT NULL DEFAULT 'CONFIRMADA',
+    PRIMARY KEY (id_reserva),
+    CONSTRAINT fk_reserva_agendamento FOREIGN KEY (id_agendamento) REFERENCES AGENDAMENTO(id_agendamento),
+    CONSTRAINT fk_reserva_aluno FOREIGN KEY (id_aluno) REFERENCES ALUNO(id_aluno)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS FREQUENCIA (
+    id_frequencia CHAR(36) NOT NULL,
+    id_reserva CHAR(36) NOT NULL,
+    id_aluno CHAR(36) NOT NULL,
+    data_frequencia DATE NOT NULL,
+    hora TIME NOT NULL,
+    PRIMARY KEY (id_frequencia),
+    CONSTRAINT fk_frequencia_reserva FOREIGN KEY (id_reserva) REFERENCES RESERVA(id_reserva),
+    CONSTRAINT fk_frequencia_aluno FOREIGN KEY (id_aluno) REFERENCES ALUNO(id_aluno)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS AVISO (
+    id_aviso CHAR(36) NOT NULL,
+    titulo VARCHAR(150) NOT NULL,
+    texto TEXT NOT NULL,
+    destinatario VARCHAR(100) NOT NULL,
+    data_publicacao DATE NOT NULL,
+    PRIMARY KEY (id_aviso)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS USUARIO_AVISO (
+    id_usuario_aviso CHAR(36) NOT NULL,
+    id_usuario CHAR(36) NOT NULL,
+    id_aviso CHAR(36) NOT NULL,
+    PRIMARY KEY (id_usuario_aviso),
+    UNIQUE KEY uq_usuario_aviso (id_usuario, id_aviso),
+    CONSTRAINT fk_usuario_aviso_usuario FOREIGN KEY (id_usuario) REFERENCES USUARIO(id_usuario),
+    CONSTRAINT fk_usuario_aviso_aviso FOREIGN KEY (id_aviso) REFERENCES AVISO(id_aviso)
+) ENGINE=InnoDB;

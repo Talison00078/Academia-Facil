@@ -100,6 +100,23 @@ export class MensalidadeRepositorioMysql
             : null;
     }
 
+    async buscarPagaAtualPorMatricula(
+        matriculaId: string
+    ): Promise<Mensalidade | null> {
+        const [rows] = await this.pool.execute<MensalidadeRow[]>(
+            `${this.selectBase}
+             WHERE id_matricula = ?
+             AND status = 'PAGA'
+             ORDER BY competencia DESC
+             LIMIT 1`,
+            [matriculaId]
+        );
+
+        return rows.length
+            ? this.paraEntidade(rows[0])
+            : null;
+    }
+
     async listarPorMatricula(
         matriculaId: string
     ): Promise<Mensalidade[]> {
