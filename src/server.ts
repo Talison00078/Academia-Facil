@@ -1,5 +1,9 @@
 import 'dotenv/config';
-import { router } from './config/composition-root';
+import {
+  router,
+  matriculaScheduler
+} from './config/composition-root';
+
 import { ApiExpress } from './infra/web/express/ApiExpress';
 
 const porta = Number(process.env.PORT ?? '3000');
@@ -8,8 +12,20 @@ if (!Number.isInteger(porta) || porta < 1 || porta > 65535) {
   throw new Error('PORT deve ser uma porta válida');
 }
 
-const api = new ApiExpress(router);
+async function iniciar(): Promise<void> {
 
-api.listen(porta);
+  // Inicializar o agendador
+  await matriculaScheduler.iniciar();
 
-console.log(`API iniciada na porta ${porta}`);
+  // Inicializar a API
+  const api = new ApiExpress(router);
+
+  api.listen(porta);
+
+  console.log(`API iniciada na porta ${porta}`);
+}
+
+iniciar().catch((erro) => {
+  console.error('Erro ao inicializar a aplicação:', erro);
+  process.exit(1);
+});

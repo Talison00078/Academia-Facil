@@ -3,13 +3,20 @@ import { Router } from 'express';
 import { PlanoControle } from '../controle/PlanoControle';
 import { UsuarioControle } from '../controle/UsuarioControle';
 import { AlunoControle } from '../controle/AlunoControle';
+import { MatriculaControle } from '../controle/MatriculaControle';
 
 import { criarPlanoRoutes } from './PlanoRoutes';
 import { criarUsuarioRoutes } from './UsuarioRoutes';
 import { criarAlunoRoutes } from './AlunoRoutes';
+import { criarMatriculaRoutes } from './MatriculaRoutes';
 
-import type { TokenVerificador } from '../../../../aplicacao/portas/TokenVerificador';
-import type { UseCase } from '../../../../aplicacao/usecase/UseCase';
+import type {
+  TokenVerificador
+} from '../../../../aplicacao/portas/TokenVerificador';
+
+import type {
+  UseCase
+} from '../../../../aplicacao/usecase/UseCase';
 
 import type {
   FindUsuarioInputDTO,
@@ -20,6 +27,7 @@ export function criarRoutes(
   planoControle: PlanoControle,
   usuarioControle: UsuarioControle,
   alunoControle: AlunoControle,
+  matriculaControle: MatriculaControle,
   tokenVerificador: TokenVerificador,
   buscarUsuario: UseCase<
     FindUsuarioInputDTO,
@@ -43,6 +51,12 @@ export function criarRoutes(
 
   router.use(criarAlunoRoutes(
     alunoControle,
+    tokenVerificador,
+    buscarUsuario
+  ));
+
+  router.use(criarMatriculaRoutes(
+    matriculaControle,
     tokenVerificador,
     buscarUsuario
   ));

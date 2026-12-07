@@ -34,7 +34,7 @@ class PlanoRepositorioMemoria implements PlanoRepositorio {
   }
 }
 
-test('cria plano com UUID e inativo por padrão', () => {
+test('cria plano com UUID e ativo por padrão', () => {
   const plano = Plano.create({
     nome: '  Mensal  ',
     valor: 99.9,
@@ -43,7 +43,7 @@ test('cria plano com UUID e inativo por padrão', () => {
 
   assert.match(plano.id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
   assert.equal(plano.nome, 'Mensal');
-  assert.equal(plano.ativo, false);
+  assert.equal(plano.ativo, true);
 });
 
 test('rejeita valor negativo e não persiste o plano inválido', async () => {
@@ -73,7 +73,7 @@ test('CreatePlano persiste a entidade e devolve o UUID', async () => {
 
   assert.equal(repositorio.planos.length, 1);
   assert.equal(resultado.id, repositorio.planos[0].id);
-  assert.equal(repositorio.planos[0].ativo, false);
+  assert.equal(repositorio.planos[0].ativo, true);
 });
 
 test('ListPlano devolve apenas os campos públicos dos planos', async () => {
@@ -94,7 +94,7 @@ test('ListPlano devolve apenas os campos públicos dos planos', async () => {
         nome: 'Mensal',
         valor: 99.9,
         duracaoMeses: 1,
-        ativo: false,
+        ativo: true,
       },
     ],
   });

@@ -13,7 +13,7 @@ export class Plano {
 
   static create(props: Omit<PlanoProps, 'ativo'>): Plano {
     // ID e estado inicial pertencem à regra de domínio, não ao cliente HTTP.
-    return new Plano(globalThis.crypto.randomUUID(), { ...props, ativo: false });
+    return new Plano(globalThis.crypto.randomUUID(), { ...props, ativo: true });
   }
 
   static fromPersistence({ id, ...props }: PlanoPersistencia): Plano {
