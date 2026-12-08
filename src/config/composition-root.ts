@@ -7,6 +7,7 @@ import { criarMatriculaModule } from './modules/matricula-module';
 import { criarMensalidadeModule } from './modules/mensalidade-module';
 
 import { JwtTokenVerificador } from '../infra/seguranca/JwtTokenVerificador';
+import { criarPagamentoModule } from './modules/pagamento-module';
 
 if (process.env.NODE_ENV === 'production') {
   throw new Error(
@@ -28,6 +29,7 @@ const usuarioModule = criarUsuarioModule(secret);
 const alunoControle = criarAlunoModule();
 const matriculaModule = criarMatriculaModule();
 const mensalidadeModule = criarMensalidadeModule();
+const pagamentoControle = criarPagamentoModule();
 
 // Integração das rotas
 export const router = criarRoutes(
@@ -36,6 +38,7 @@ export const router = criarRoutes(
   alunoControle,
   matriculaModule.controle,
   mensalidadeModule.controle,
+  pagamentoControle,
   tokenVerificador,
   usuarioModule.buscarUsuario
 );
