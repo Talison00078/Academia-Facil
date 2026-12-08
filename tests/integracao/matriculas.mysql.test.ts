@@ -9,6 +9,10 @@ import { MensalidadeRepositorioMysql } from '../../src/infra/bd/mysql/Mensalidad
 
 import { Matricula } from '../../src/dominio/entidades/Matricula';
 import { Mensalidade } from '../../src/dominio/entidades/Mensalidade';
+import { Pagamento } from '../../src/dominio/entidades/Pagamento';
+import { PagamentoRepositorioMysql } from '../../src/infra/bd/mysql/PagamentoRepositorioMysql';
+import { dataReferenciaBrasilia } from '../../src/dominio/shared/datas';
+import { ErroValidacao } from '../../src/dominio/shared/validacoes';
 
 // Função auxiliar para criar a mensalidade inicial
 function criarMensalidade(matricula: Matricula): Mensalidade {
@@ -88,6 +92,14 @@ async function limparDados(
 ): Promise<void> {
 
   try {
+
+    await conexao.pool.execute(
+      `DELETE p FROM PAGAMENTO p
+       INNER JOIN MENSALIDADE m ON p.id_mensalidade = m.id_mensalidade
+       INNER JOIN MATRICULA mt ON m.id_matricula = mt.id_matricula
+       WHERE mt.id_aluno = ?`,
+      [idAluno]
+    );
 
     await conexao.pool.execute(
       `DELETE m FROM MENSALIDADE m
@@ -574,4 +586,164 @@ test('Deve desfazer o cancelamento quando a atualização da mensalidade falhar'
       await limparDados(conexao, idUsuario, idAluno, idPlano);
     }
   }
+});
+
+// Cenário compartilhado pelos testes de pagamento.
+async function comCenarioPagamento(
+  executar: (cenario: {
+    conexao: MysqlConexao;
+    matriculas: MatriculaRepositorioMysql;
+    mensalidades: MensalidadeRepositorioMysql;
+    pagamentos: PagamentoRepositorioMysql;
+    matricula: Matricula;
+    mensalidade: Mensalidade;
+    pagamento: Pagamento;
+  }) => Promise<void>,
+  expirada = false
+): Promise<void> {
+  const conexao = new MysqlConexao();
+  const matriculas = new MatriculaRepositorioMysql(conexao.pool);
+  const mensalidades = new MensalidadeRepositorioMysql(conexao.pool);
+  const pagamentos = new PagamentoRepositorioMysql(conexao.pool);
+  const idUsuario = randomUUID();
+  const idAluno = randomUUID();
+  const idPlano = randomUUID();
+
+  try {
+    await prepararDados(conexao, idUsuario, idAluno, idPlano);
+    const hoje = dataReferenciaBrasilia();
+    const inicio = new Date(hoje.getTime());
+    const vencimento = new Date(hoje.getTime());
+    inicio.setUTCDate(inicio.getUTCDate() - (expirada ? 31 : 5));
+    vencimento.setUTCDate(vencimento.getUTCDate() + (expirada ? -1 : 25));
+    const matricula = Matricula.create({
+      alunoId: idAluno, planoId: idPlano,
+      dataMatricula: inicio, dataVencimento: vencimento,
+      valorContratado: 100
+    });
+    const mensalidade = criarMensalidade(matricula);
+    await matriculas.salvarSubstituindoVencida(matricula, null, mensalidade);
+    const pagamento = Pagamento.create({
+      mensalidadeId: mensalidade.id, valor: mensalidade.valor,
+      dataPagamento: hoje, formaPagamento: 'PIX', comprovanteUrl: null
+    });
+    await executar({ conexao, matriculas, mensalidades, pagamentos,
+      matricula, mensalidade, pagamento });
+  } finally {
+    await limparDados(conexao, idUsuario, idAluno, idPlano);
+  }
+}
+
+// TESTE 8 - Persistência e quitação
+test('Deve persistir pagamento e quitar mensalidade', async () => {
+  await comCenarioPagamento(async c => {
+    await c.pagamentos.registrarComQuitacao(c.pagamento);
+    const pagamento = await c.pagamentos.buscarPorId(c.pagamento.id);
+    assert.ok(pagamento);
+    assert.equal(pagamento.valor, 100);
+    assert.equal(pagamento.mensalidadeId, c.mensalidade.id);
+    assert.equal(pagamento.formaPagamento, 'PIX');
+    assert.equal((await c.mensalidades.buscarPorId(c.mensalidade.id))?.status, 'PAGA');
+    assert.equal((await c.pagamentos.buscarPorMensalidade(c.mensalidade.id))?.id, c.pagamento.id);
+    assert.equal((await c.matriculas.buscarPorId(c.matricula.id))?.status, 'ATIVA');
+  });
+});
+
+// TESTE 9 - Rollback da quitação (somente banco de testes)
+test('Deve desfazer pagamento quando a quitação falhar', async () => {
+  await comCenarioPagamento(async c => {
+    const trigger = `teste_pag_${randomUUID().replace(/-/g, '')}`;
+    let triggerCriado = false;
+    try {
+      assert.match(c.mensalidade.id, /^[0-9a-f-]{36}$/i);
+      await c.conexao.pool.query(`
+        CREATE TRIGGER ${trigger}
+        BEFORE UPDATE ON MENSALIDADE
+        FOR EACH ROW
+        BEGIN
+          IF OLD.id_mensalidade = '${c.mensalidade.id}' AND NEW.status = 'PAGA' THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Falha proposital na quitacao';
+          END IF;
+        END
+      `);
+      triggerCriado = true;
+      await assert.rejects(() => c.pagamentos.registrarComQuitacao(c.pagamento),
+        { code: 'ER_SIGNAL_EXCEPTION', message: 'Falha proposital na quitacao' });
+      assert.equal(await c.pagamentos.buscarPorId(c.pagamento.id), null);
+      assert.equal(await c.pagamentos.buscarPorMensalidade(c.mensalidade.id), null);
+      assert.equal((await c.mensalidades.buscarPorId(c.mensalidade.id))?.status, 'PENDENTE');
+    } finally {
+      if (triggerCriado) await c.conexao.pool.query(`DROP TRIGGER IF EXISTS ${trigger}`);
+    }
+  });
+});
+
+// TESTE 10 - Concorrência entre pagamentos
+test('Deve impedir pagamentos simultâneos duplicados', async () => {
+  await comCenarioPagamento(async c => {
+    const segundo = Pagamento.create({
+      mensalidadeId: c.mensalidade.id, valor: 100,
+      dataPagamento: dataReferenciaBrasilia(), formaPagamento: 'DINHEIRO', comprovanteUrl: null
+    });
+    const resultados = await Promise.allSettled([
+      c.pagamentos.registrarComQuitacao(c.pagamento),
+      c.pagamentos.registrarComQuitacao(segundo)
+    ]);
+    assert.equal(resultados.filter(r => r.status === 'fulfilled').length, 1);
+    const falhas = resultados.filter(r => r.status === 'rejected');
+    assert.equal(falhas.length, 1);
+    assert.ok(falhas[0].reason instanceof ErroValidacao);
+    const primeiroPersistido = await c.pagamentos.buscarPorId(c.pagamento.id);
+    const segundoPersistido = await c.pagamentos.buscarPorId(segundo.id);
+    assert.equal(Number(primeiroPersistido !== null) + Number(segundoPersistido !== null), 1);
+    assert.equal((await c.mensalidades.buscarPorId(c.mensalidade.id))?.status, 'PAGA');
+  });
+});
+
+// TESTE 11 - Concorrência entre pagamento e cancelamento
+test('Deve manter consistência entre pagamento e cancelamento simultâneos', async () => {
+  await comCenarioPagamento(async c => {
+    c.matricula.cancelar();
+    const [resultadoPagamento, resultadoCancelamento] = await Promise.allSettled([
+      c.pagamentos.registrarComQuitacao(c.pagamento),
+      c.matriculas.cancelarComMensalidades(c.matricula)
+    ]);
+    assert.equal(resultadoCancelamento.status, 'fulfilled');
+    const matricula = await c.matriculas.buscarPorId(c.matricula.id);
+    const mensalidade = await c.mensalidades.buscarPorId(c.mensalidade.id);
+    const pagamento = await c.pagamentos.buscarPorId(c.pagamento.id);
+    assert.equal(matricula?.status, 'CANCELADA');
+    if (resultadoPagamento.status === 'fulfilled') {
+      assert.ok(pagamento);
+      assert.equal(mensalidade?.status, 'PAGA');
+    } else {
+      assert.ok(resultadoPagamento.reason instanceof ErroValidacao);
+      assert.equal(pagamento, null);
+      assert.equal(mensalidade?.status, 'CANCELADA');
+    }
+  });
+});
+
+// TESTE 12 - Preservação do histórico financeiro
+test('Deve preservar pagamento após cancelamento da matrícula', async () => {
+  await comCenarioPagamento(async c => {
+    await c.pagamentos.registrarComQuitacao(c.pagamento);
+    c.matricula.cancelar();
+    await c.matriculas.cancelarComMensalidades(c.matricula);
+    const pagamento = await c.pagamentos.buscarPorId(c.pagamento.id);
+    assert.ok(pagamento);
+    assert.equal(pagamento.valor, 100);
+    assert.equal((await c.matriculas.buscarPorId(c.matricula.id))?.status, 'CANCELADA');
+    assert.equal((await c.mensalidades.buscarPorId(c.mensalidade.id))?.status, 'PAGA');
+  });
+});
+
+// TESTE 13 - Matrícula expirada
+test('Deve impedir pagamento de matrícula expirada', async () => {
+  await comCenarioPagamento(async c => {
+    await assert.rejects(() => c.pagamentos.registrarComQuitacao(c.pagamento),
+      /A matrícula não está vigente/);
+    assert.equal(await c.pagamentos.buscarPorId(c.pagamento.id), null);
+    assert.equal((await c.mensalidades.buscarPorId(c.mensalidade.id))?.status, 'PENDENTE');
+  }, true);
 });

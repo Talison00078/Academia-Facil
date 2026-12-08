@@ -91,3 +91,24 @@ CREATE TABLE IF NOT EXISTS MENSALIDADE (
         CHECK (DAYOFMONTH(competencia) = 1)
 
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS PAGAMENTO (
+    id_pagamento CHAR(36) NOT NULL,
+    id_mensalidade CHAR(36) NOT NULL,
+    valor DECIMAL(10,2) NOT NULL,
+    data_pagamento DATE NOT NULL,
+    forma_pagamento ENUM('PIX', 'DINHEIRO', 'CARTAO') NOT NULL,
+    comprovante_url VARCHAR(255) DEFAULT NULL,
+
+    PRIMARY KEY (id_pagamento),
+
+    CONSTRAINT uq_pagamento_mensalidade
+        UNIQUE (id_mensalidade),
+
+    CONSTRAINT fk_pagamento_mensalidade
+        FOREIGN KEY (id_mensalidade)
+        REFERENCES MENSALIDADE(id_mensalidade),
+
+    CONSTRAINT chk_pagamento_valor
+        CHECK (valor >= 0)
+) ENGINE=InnoDB;
