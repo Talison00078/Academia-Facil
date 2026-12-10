@@ -21,6 +21,7 @@
     "build": "tsc",
     "start": "node dist/src/server.js",
     "test": "tsx --test tests/planos.test.ts tests/usuarios.test.ts tests/alunos.test.ts tests/matriculas.test.ts tests/pagamentos.test.ts",
-    "test:integracao": "tsx --test tests/integracao/matriculas.mysql.test.ts"
+    "test:integracao": "tsx --test tests/integracao/matriculas.mysql.test.ts",
+    "seed:admin": "tsx scripts/seed-admin.ts"
   }
 }
