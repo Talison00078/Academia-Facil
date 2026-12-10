@@ -8,6 +8,7 @@ import { criarMensalidadeModule } from './modules/mensalidade-module';
 import { criarModulosModule } from './modules/modulos-module';
 
 import { JwtTokenVerificador } from '../infra/seguranca/JwtTokenVerificador';
+import { criarPagamentoModule } from './modules/pagamento-module';
 
 if (process.env.NODE_ENV === 'production') {
   throw new Error(
@@ -29,7 +30,11 @@ const usuarioModule = criarUsuarioModule(secret);
 const alunoControle = criarAlunoModule();
 const matriculaModule = criarMatriculaModule();
 const mensalidadeModule = criarMensalidadeModule();
+<<<<<<< HEAD
 const modulosControle = criarModulosModule();
+=======
+const pagamentoControle = criarPagamentoModule();
+>>>>>>> 924e7dc413268427d03ed7a9000f9abc62fbe575
 
 // Integração das rotas
 export const router = criarRoutes(
@@ -38,7 +43,11 @@ export const router = criarRoutes(
   alunoControle,
   matriculaModule.controle,
   mensalidadeModule.controle,
+<<<<<<< HEAD
   modulosControle,
+=======
+  pagamentoControle,
+>>>>>>> 924e7dc413268427d03ed7a9000f9abc62fbe575
   tokenVerificador,
   usuarioModule.buscarUsuario
 );
