@@ -1,3 +1,4 @@
+
 import { createPool, type Pool } from 'mysql2/promise';
 
 function exigirVariavel(nome: string): string {
@@ -30,7 +31,7 @@ export class MysqlConexao {
       host,
       port,
       user: exigirVariavel('MYSQL_USER'),
-      password: exigirVariavel('MYSQL_PASSWORD'),
+      password: process.env.MYSQL_PASSWORD ?? '',
       database: exigirVariavel('MYSQL_DATABASE'),
       waitForConnections: true,
       connectionLimit: 10,
